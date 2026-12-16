@@ -14,8 +14,9 @@ let items = await st(); ok('기본 배치 13개', items.length === 13, `${items.
 ok('기본 배치 전부 충돌 없음', await page.evaluate(() => window.__app.S.items.every(i => window.__app.isFree(i))));
 ok('냉장고·세탁기 중복 없음', !items.some(i => ['fridge', 'washerTower', 'standAircon'].includes(i.type)));
 // 꾸미기: 평면 보기에서 협탁을 끌어 옮긴다
-await page.click('#bEdit'); await page.click('[data-mode="plan"]'); await page.waitForTimeout(1200);
+await page.click('#bEdit'); await page.click('[data-mode="plan"]'); await page.waitForTimeout(3500);
 const idx = items.findIndex(i => i.type === 'sideTable'); const p = await proj(idx);
+console.log('  협탁 화면 좌표', Math.round(p.x), Math.round(p.y), '→ 닿는 요소:', await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id || document.elementFromPoint(x, y)?.className, p));
 await page.mouse.move(p.x, p.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) { await page.mouse.move(p.x + k * 6, p.y - k * 9); await page.waitForTimeout(30); } await page.mouse.up(); await page.waitForTimeout(200);
 let after = await st(); ok('끌어서 이동', Math.hypot(after[idx].x - items[idx].x, after[idx].y - items[idx].y) > 20, `(${items[idx].x},${items[idx].y}) → (${after[idx].x},${after[idx].y})`);
 ok('선택 패널 표시', await page.isVisible('#selbar'), await page.textContent('#selname'));
