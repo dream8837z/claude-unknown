@@ -272,6 +272,23 @@ function rebuildWalk() { walkRects = [...shell.colliders, ...EXTRA_BLOCK, ...S.i
 const R = 20;
 function blocked(x, y) { if (x < BX0 + R || x > BX1 - R || y < BY0 + R || y > BY1 - R) return true; for (const r of walkRects) if (x > r[0] - R && x < r[2] + R && y > r[1] - R && y < r[3] + R) return true; return false; }
 function stepWalk(dx, dy) { let moved = false; if (dx && !blocked(walk.x + dx, walk.y)) { walk.x += dx; moved = true; } if (dy && !blocked(walk.x, walk.y + dy)) { walk.y += dy; moved = true; } return moved; }
+function clearLine(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 1; i <= n; i++) if (blocked(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
+// 눌러서 이동: 10cm 격자 너비 우선 탐색 → 직선으로 보이는 구간은 합쳐 모퉁이만 남긴다
+function findPath(sx, sy, gx, gy) {
+  const G = 10, W = Math.ceil((BX1 - BX0) / G), H = Math.ceil((BY1 - BY0) / G), cx = i => BX0 + i * G + 5, cy = j => BY0 + j * G + 5;
+  const free = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !blocked(cx(i), cy(j));
+  const near = (x, y) => { const i0 = Math.floor((x - BX0) / G), j0 = Math.floor((y - BY0) / G); for (let r = 0; r < 12; r++) { let best = null, bd = 1e9; for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) if (free(i, j)) { const d = Math.hypot(cx(i) - x, cy(j) - y); if (d < bd) { bd = d; best = [i, j]; } } if (best) return best; } return null; };
+  const s = near(sx, sy), g = near(gx, gy); if (!s || !g) return null;
+  const prev = new Int32Array(W * H).fill(-1), q = [s[0] + s[1] * W]; prev[q[0]] = q[0]; const end = g[0] + g[1] * W;
+  for (let h = 0; h < q.length && prev[end] < 0; h++) { const c = q[h], i = c % W, j = (c - i) / W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + di, nj = j + dj, k = ni + nj * W; if (free(ni, nj) && prev[k] < 0) { prev[k] = c; q.push(k); } } }
+  if (prev[end] < 0) return null;
+  const pts = []; for (let c = end; ; c = prev[c]) { pts.push([cx(c % W), cy((c - c % W) / W)]); if (prev[c] === c) break; } pts.reverse();
+  if (!blocked(gx, gy) && clearLine(pts[pts.length - 1][0], pts[pts.length - 1][1], gx, gy)) pts.push([gx, gy]);
+  const out = []; let cur = [sx, sy], k = 0;
+  while (k < pts.length) { let far = k; for (let m = pts.length - 1; m > k; m--) if (clearLine(cur[0], cur[1], pts[m][0], pts[m][1])) { far = m; break; } out.push({ x: pts[far][0], y: pts[far][1] }); cur = pts[far]; k = far + 1; }
+  return out;
+}
+function walkTo(x, y) { const path = findPath(walk.x, walk.y, x, y); walk.path = path || []; walk.goal = walk.path.shift() || null; walk.stuck = 0; invalidate(); }
 function unstick() { if (!blocked(walk.x, walk.y)) return; for (let r = 10; r < 300; r += 10) for (let a = 0; a < 16; a++) { const x = walk.x + Math.cos(a / 16 * 6.283) * r, y = walk.y + Math.sin(a / 16 * 6.283) * r; if (!blocked(x, y)) { walk.x = x; walk.y = y; return; } } }
 
 // ── 입력 ────────────────────────────────────────────────
@@ -288,7 +305,7 @@ function tap(e) {
   setRay(e); const h = visibleHit(ray.intersectObjects([shell.root, itemsRoot], true)); if (!h) return;
   const door = findUp(h.object, 'door'); if (door && (S.mode !== 'walk' || h.distance < 3.2)) { toggleDoor(door); return; }
   const tg = findUp(h.object, 'toggle'); if (tg) { const s = tg.userData.toggle.target; s.material = s.material.clone(); s.material.emissiveIntensity = s.material.emissiveIntensity > 0.05 ? 0 : (s.material.userData.baseEmissive || 0.9); invalidate(); return; }
-  if (S.mode === 'walk') { const p = floorPoint(e); if (p && h.point.y < 0.4) { walk.goal = { x: clamp(p.x * 100, BX0 + R, BX1 - R), y: clamp(-p.z * 100, BY0 + R, BY1 - R) }; walk.stuck = 0; invalidate(); } }
+  if (S.mode === 'walk') { const p = floorPoint(e); if (p && h.point.y < 0.4) { walkTo(clamp(p.x * 100, BX0 + R, BX1 - R), clamp(-p.z * 100, BY0 + R, BY1 - R)); } }
 }
 const ptrs = new Map(); let gesture = null;
 canvas.addEventListener('pointerdown', e => {
@@ -479,7 +496,7 @@ function tick(now) {
     if (keys.has('ArrowLeft') || keys.has('KeyQ')) { walk.yaw += dt * 1.8; invalidate(); } if (keys.has('ArrowRight') || keys.has('KeyE')) { walk.yaw -= dt * 1.8; invalidate(); }
     const sp = 150 * dt;
     if (f || s) { walk.goal = null; const sy = Math.sin(walk.yaw), cy = Math.cos(walk.yaw); stepWalk((-sy * f + cy * s) * sp, (cy * f + sy * s) * sp); invalidate(); }
-    else if (walk.goal) { const dx = walk.goal.x - walk.x, dy = walk.goal.y - walk.y, d = Math.hypot(dx, dy); if (d < 6) walk.goal = null; else { const k = Math.min(sp * 1.15, d) / d; if (!stepWalk(dx * k, dy * k) && ++walk.stuck > 12) walk.goal = null; } invalidate(); }
+    else if (walk.goal) { const dx = walk.goal.x - walk.x, dy = walk.goal.y - walk.y, d = Math.hypot(dx, dy); if (d < 6) walk.goal = (walk.path && walk.path.shift()) || null; else { if (d > 40) { let t = Math.atan2(-dx, dy) - walk.yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); walk.yaw += t * 0.08; } const k = Math.min(sp * 1.15, d) / d; if (!stepWalk(dx * k, dy * k) && ++walk.stuck > 12) walk.goal = null; } invalidate(); }
   }
   for (const d of anims) { const u = d.userData.door, a = u.anim; a.t = Math.min(1, a.t + dt / 0.55); const k = 1 - Math.pow(1 - a.t, 3), v = a.from + (a.to - a.from) * k; if (u.slide) d.position.z = v; else d.rotation.y = v; if (a.t >= 1) { anims.delete(d); renderer.shadowMap.needsUpdate = true; } invalidate(); }
   if (thumbQueue.length && S.edit && !gesture) { bakeThumb(thumbQueue.shift()); }
@@ -493,4 +510,4 @@ loadLayout(); histPush(snapshot()); unstick(); applyQuality(); setMode('doll', t
 renderer.setAnimationLoop(tick);
 requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('out'); hint(HINT.doll); window.__ready = true; }));
 // 검증용 훅(화면 캡처 도구가 쓴다)
-window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
+window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
