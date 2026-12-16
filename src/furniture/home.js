@@ -18,8 +18,8 @@ function fridge(v, w = 0.91, d = 0.72, h = 1.82, cols = 2) {
 }
 const fridgeItem = (nameKo, sizeKo, w, d, h, cols) => ({ nameKo, fam: 'fridge', sizeKo, cat: '가전', size: { w, d, h }, variants: { color: APPL }, build: v => fridge(v, w, d, h, cols) });
 const washer = (nameKo, sizeKo, k, stack) => ({ nameKo, fam: 'washer', sizeKo, cat: '가전', size: { w: +(0.6 * k).toFixed(2), d: +(0.64 * k).toFixed(2), h: +((stack ? 1.7 : 0.85) * k).toFixed(2) }, variants: { color: APPL }, build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); drum(g, 0.01, b); if (stack) drum(g, 0.85, b); g.scale.setScalar(k); return g; } });
-function styler(v) {
-  const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color), { rough: 0.25 });
+function styler(v, k = 1) {
+  const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color), { rough: 0.25 }); if (k !== 1) g.scale.set(0.6 / 0.445, 1.965 / 1.84, 0.62 / 0.59);
   g.add(rbox(M.plastic('#c9cacc', { rough: 0.4 }), 0.445, 1.83, 0.53, 0, 0.925, -0.03, { r: 0.008 })); g.add(rbox(M.plastic('#1d1e20'), 0.41, 0.02, 0.5, 0, 0.01, -0.03, { r: 0.002 })); g.add(rbox(b, 0.445, 1.8, 0.05, 0, 0.93, 0.265, { r: 0.008 }));
   g.add(rbox(M.glass({ tint: '#111', opacity: 0.85 }), 0.3, 0.05, 0.004, 0, 1.45, 0.292, { r: 0.002, cast: false })); return g;
 }
@@ -34,7 +34,8 @@ export const items = {
   fridge2: fridgeItem('냉장고 2도어(300L)', '2도어 300L', 0.6, 0.68, 1.72, 1),
   fridgeXL: fridgeItem('냉장고 4도어 대용량(870L)', '4도어 870L', 0.91, 0.92, 1.85, 2),
   fridgeKimchi: fridgeItem('김치냉장고 스탠드형', '김치 스탠드', 0.67, 0.72, 1.8, 1),
-  styler: { nameKo: '의류관리기', cat: '가전', size: { w: 0.45, d: 0.59, h: 1.85 }, variants: { color: APPL }, build: styler },
+  styler: { nameKo: '의류관리기 3벌', fam: 'styler', sizeKo: '3벌', cat: '가전', size: { w: 0.45, d: 0.59, h: 1.85 }, variants: { color: APPL }, build: v => styler(v) },
+  styler5: { nameKo: '의류관리기 5벌', fam: 'styler', sizeKo: '5벌', cat: '가전', size: { w: 0.6, d: 0.62, h: 1.97 }, variants: { color: APPL }, build: v => styler(v, 5) },
   washerTower: washer('세탁기·건조기 타워', '타워 21kg', 1, true), washerSingle: washer('드럼 세탁기', '단독 21kg', 1, false), washerTowerXL: washer('세탁기·건조기 타워 대용량', '타워 25kg', 1.15, true),
   airPurifier: {
     nameKo: '공기청정기', cat: '가전', size: { w: 0.32, d: 0.32, h: 0.6 }, variants: { color: APPL },

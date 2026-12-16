@@ -71,6 +71,11 @@ await R(() => { const a = window.__app; for (const it of [...a.S.items]) { a.set
 ok('전부 비운 집이 새로 고침 뒤에도 비어 있음', await R(() => window.__app.S.items.length === 0));
 await R(() => { document.querySelector('#bMore').click(); document.querySelector('#bReset').click(); document.querySelector('#bReset').click(); });
 ok('Ctrl+R은 가구를 돌리지 않음', await R(() => { const a = window.__app; a.setEdit(true, true); const s = a.S.items.find(i => i.type === 'sofa3'); a.setSel(s); const r = s.rot; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', ctrlKey: true })); return s.rot === r; }));
+await R(() => { window.__app.setEdit(false, true); document.querySelector('#bMore').click(); document.querySelector('#bShop').click(); });
+const shop = await R(() => ({ n: document.querySelectorAll('#shopList .prod').length, na: document.querySelectorAll('#shopList dd.na').length, links: [...document.querySelectorAll('#shopList a')].every(a => a.href.startsWith('https://') && a.target === '_blank'), inView: document.querySelector('#shopBox').getBoundingClientRect().bottom <= innerHeight }));
+ok('실제 제품 목록 8개·출처 링크·화면 안', shop.n === 8 && shop.links && shop.inView, JSON.stringify(shop));
+ok('제품에서 "이 크기로 놓아 보기" → 5벌 의류관리기 배치', await R(() => { const a = window.__app; [...document.querySelectorAll('#shopList .prod')].find(p => p.textContent.includes('SC5GMR52S')).querySelector('button').click(); const it = a.S.items.find(i => i.type === 'styler5'); return !!it && a.isFree(it) && document.querySelector('#shop').hidden; }));
+ok('침대를 시몬스 LK 170×207.5로 교체', await R(() => { const a = window.__app; a.addFromCatalog('bedSLK'); const b = a.S.items.find(i => i.type === 'bedSLK'); return !!b && a.isFree(b) && !a.S.items.some(i => i.type === 'bedLK'); }));
 ok('화면 오류 없음(추가 기능)', errs.length === 0, errs.join(' | '));
 await browser.close(); server.httpServer?.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(results.every(Boolean) ? 0 : 1);

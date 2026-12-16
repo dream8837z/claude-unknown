@@ -9,6 +9,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { buildShell, PLAN, H } from '../arch/shell.js';
 import { CATALOG, CATEGORIES } from '../data/catalog.js';
 import { DEFAULT_LAYOUT } from '../data/layout.default.js';
+import { PRODUCTS, PRODUCTS_ASOF } from '../data/products.js';
 import { contactShadow } from '../core/geo.js';
 
 const $ = s => document.querySelector(s);
@@ -337,7 +338,7 @@ joyEl.addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyMove
 const joyEnd = e => { if (joy.id !== e.pointerId) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 const keys = new Set();
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; keys.add(e.code); if (e.code === 'Escape') setSel(null); if (S.sel && S.edit) { if (e.code === 'KeyR') rotateSel(90); if (e.code === 'Delete' || e.code === 'Backspace') { removeItem(S.sel); save(); } } invalidate(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; keys.add(e.code); if (e.code === 'Escape') { setSel(null); openShop(false); } if (S.sel && S.edit) { if (e.code === 'KeyR') rotateSel(90); if (e.code === 'Delete' || e.code === 'Backspace') { removeItem(S.sel); save(); } } invalidate(); });
 addEventListener('keyup', e => keys.delete(e.code));
 
 // ── 꾸미기 조작 ──────────────────────────────────────────
@@ -393,6 +394,22 @@ function autoArrange() {
   save(); for (const it of S.items) if (CATALOG[it.type].surface && !isFree(it)) bad++;
   hint(bad ? `자동 배치를 했지만 ${bad}개는 자리가 모자라 겹쳐 있습니다. 크기를 줄이거나 하나를 빼 주세요` : movedN ? `자동 배치 완료 — 자리가 모자란 ${movedN}개는 가까운 빈 곳으로 옮겼습니다` : '자동 배치 완료');
 }
+// 실제 제품·가격 목록
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function openShop(on) {
+  const box = $('#shop'); box.hidden = !on; if (!on) return; $('#menu').hidden = true;
+  $('#shopNote').textContent = `${PRODUCTS_ASOF} 웹 검색으로 확인한 값입니다. 가격은 판매처·카드·시점에 따라 달라지니 구매 전에 출처에서 다시 확인하세요. '미확인'은 검색으로 값을 찾지 못한 항목입니다.`;
+  const list = $('#shopList'); if (list.children.length) return;
+  for (const p of PRODUCTS) {
+    const c = el('article', 'prod'); c.append(el('small', '', p.kind), el('h3', '', p.name), el('div', 'mdl', p.model));
+    const dl = el('dl'); const row = (k, v, note) => { const dd = el('dd', v ? '' : 'na'); dd.append(el('b', '', v || '미확인')); if (note) dd.append(el('i', '', note)); dl.append(el('dt', '', k), dd); };
+    row('크기', p.dims, p.dims ? '' : '제품 상세 사양에서 확인이 필요합니다'); row('구매', p.buy, p.buyNote); row('렌탈·구독', p.rent, p.rentNote); c.append(dl);
+    const foot = el('div', 'foot'), links = el('div'); for (const [t, u] of p.src) { const a = el('a', '', t); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; links.append(a); }
+    const b = el('button', '', '이 크기로 놓아 보기'); b.onclick = () => { openShop(false); setEdit(true, true); addFromCatalog(p.type); };
+    foot.append(links, b); c.append(foot); list.append(c);
+  }
+}
+$('#bShop').onclick = () => openShop(true); $('#shopX').onclick = () => openShop(false); $('#shop').addEventListener('pointerdown', e => { if (e.target.id === 'shop') openShop(false); });
 $('#bAuto').onclick = () => { autoArrange(); $('#menu').hidden = true; };
 $('#bUndo').onclick = () => histGo(-1); $('#bRedo').onclick = () => histGo(1);
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); } if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); histGo(1); } });

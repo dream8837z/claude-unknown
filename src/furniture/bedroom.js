@@ -7,8 +7,8 @@ const pick = (l, id) => (l.find(o => o.id === id) || l[0]).color;
 const BEDDING = [{ id: 'white', nameKo: '화이트', color: '#f4f1ea' }, { id: 'sand', nameKo: '샌드', color: '#d9cdb8' }, { id: 'sage', nameKo: '세이지', color: '#b4bda7' }, { id: 'blue', nameKo: '더스티블루', color: '#a9b6c6' }, { id: 'grey', nameKo: '그레이', color: '#b9b9b8' }];
 
 /** 포켓스프링 매트리스 + 패브릭 헤드보드 저상형 프레임 (매트리스 mw×2.0) */
-function bed(v, mw) {
-  const g = new THREE.Group(), ml = 2.0, fw = mw + 0.08, hbT = 0.1, L = ml + 0.06 + hbT, z0 = -L / 2;
+function bed(v, mw, ml = 2.0) {
+  const g = new THREE.Group(), fw = mw + 0.08, hbT = 0.1, L = ml + 0.06 + hbT, z0 = -L / 2;
   const up = M.fabric(pick(FABRICS, v.fabric || 'oat'), 'boucle', { tile: 0.1 }), mat = M.fabric('#f3f1ec', 'knit', { tile: 0.05 }), sheet = M.fabric(pick(BEDDING, v.bedding), 'linen', { tile: 0.02 }), wd = M.wood(pick(WOODS, v.wood || 'oak'));
   // 헤드보드(세로 채널 터프팅)
   const n = Math.round(fw / 0.2), cw = fw / n;
@@ -70,9 +70,10 @@ function drawers(v, w, h, rows, cols = 1) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(wd, 0.018, 0.012, legH, sx * (w / 2 - 0.06), legH / 2, sz * (d / 2 - 0.06), { seg: 10 }));
   return g;
 }
-const bedItem = (nameKo, mw, sizeKo) => ({ nameKo, fam: 'bed', sizeKo, cat: '침실', size: { w: mw + 0.08, d: 2.16, h: 1.09 }, variants: { fabric: FABRICS, bedding: BEDDING, wood: WOODS }, build: v => bed(v, mw) });
+const bedItem = (nameKo, mw, sizeKo, ml = 2.0) => ({ nameKo, fam: 'bed', sizeKo, cat: '침실', size: { w: mw + 0.08, d: +(ml + 0.16).toFixed(3), h: 1.09 }, variants: { fabric: FABRICS, bedding: BEDDING, wood: WOODS }, build: v => bed(v, mw, ml) });
 export const items = {
   bedLK: bedItem('포켓스프링 침대 라지킹 180', 1.8, 'LK 180'),
+  bedSLK: bedItem('포켓스프링 침대 라지킹 170×207.5', 1.7, 'LK 170', 2.075),
   bedK: bedItem('포켓스프링 침대 킹 160', 1.6, 'K 160'),
   bedQ: bedItem('포켓스프링 침대 퀸 150', 1.5, 'Q 150'),
   bedSS: bedItem('포켓스프링 침대 슈퍼싱글 110', 1.1, 'SS 110'),
