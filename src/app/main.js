@@ -172,7 +172,7 @@ const FOV = { walk: 72, doll: 38, plan: 30 };
 const walkFov = () => camera.aspect >= 1.2 ? FOV.walk : clamp(2 * Math.atan(Math.tan(rad(37)) / camera.aspect) * 180 / Math.PI, FOV.walk, 100);
 let trans = null;                                                     // 시점 전환 보간
 function fitDist(fov, pad) { const t = Math.tan(rad(fov) / 2); return Math.max((BY1 - BY0 + pad) / 200 / t, (BX1 - BX0 + pad) / 200 / t / camera.aspect); }
-function dollFit() { const t = Math.tan(rad(FOV.doll) / 2); return Math.max(8.6 / 2 / t, 11.6 / 2 / t / camera.aspect); }
+function dollFit() { const t = Math.tan(rad(FOV.doll) / 2); return Math.max(11 / 2 / t, 11.6 / 2 / t / camera.aspect); }
 function desiredPose() {
   if (S.mode === 'walk') return { p: new THREE.Vector3(walk.x / 100, 1.52, -walk.y / 100), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(walk.pitch, walk.yaw, 0, 'YXZ')), fov: walkFov() };
   const pol = S.mode === 'plan' ? 0.0006 : orbit.pol, az = S.mode === 'plan' ? 0 : orbit.az;
