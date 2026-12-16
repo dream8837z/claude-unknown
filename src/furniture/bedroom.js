@@ -58,11 +58,12 @@ function drawers(v, w, h, rows, cols = 1) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(wd, 0.018, 0.012, legH, sx * (w / 2 - 0.06), legH / 2, sz * (d / 2 - 0.06), { seg: 10 }));
   return g;
 }
-const bedItem = (nameKo, mw) => ({ nameKo, cat: '침실', size: { w: mw + 0.08, d: 2.16, h: 1.09 }, variants: { fabric: FABRICS, bedding: BEDDING, wood: WOODS }, build: v => bed(v, mw) });
+const bedItem = (nameKo, mw, sizeKo) => ({ nameKo, fam: 'bed', sizeKo, cat: '침실', size: { w: mw + 0.08, d: 2.16, h: 1.09 }, variants: { fabric: FABRICS, bedding: BEDDING, wood: WOODS }, build: v => bed(v, mw) });
 export const items = {
-  bedLK: bedItem('포켓스프링 침대 라지킹 180', 1.8),
-  bedK: bedItem('포켓스프링 침대 킹 160', 1.6),
-  bedQ: bedItem('포켓스프링 침대 퀸 150', 1.5),
+  bedLK: bedItem('포켓스프링 침대 라지킹 180', 1.8, 'LK 180'),
+  bedK: bedItem('포켓스프링 침대 킹 160', 1.6, 'K 160'),
+  bedQ: bedItem('포켓스프링 침대 퀸 150', 1.5, 'Q 150'),
+  bedSS: bedItem('포켓스프링 침대 슈퍼싱글 110', 1.1, 'SS 110'),
   nightstand: { nameKo: '침실 협탁(무드등)', cat: '침실', size: { w: 0.45, d: 0.4, h: 0.8 }, variants: { wood: WOODS }, build: nightstand },
   dresser: { nameKo: '서랍장', cat: '침실', size: { w: 0.9, d: 0.45, h: 0.85 }, variants: { wood: WOODS }, build: v => drawers(v, 0.9, 0.85, 4) },
   vanity: {

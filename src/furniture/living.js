@@ -62,9 +62,37 @@ function tvScreen() {
   });
 }
 
+const tvConsoleItem = W => ({
+  nameKo: `TV 거실장 ${W * 100}`, fam: 'tvConsole', sizeKo: `${W * 100}`, cat: '거실', size: { w: W, d: 0.4, h: 0.45 }, variants: { wood: WOODS },
+  build(v) {
+      const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), w = W, d = 0.4;
+      g.add(rbox(wd, w, 0.32, d, 0, 0.29, 0, { r: 0.006 }));
+      for (let i = 0; i < 3; i++) g.add(rbox(wd, w / 3 - 0.008, 0.29, 0.016, -w / 3 + i * w / 3, 0.29, d / 2 + 0.006, { r: 0.004 }));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(M.metal('black'), 0.012, 0.01, 0.13, sx * (w / 2 - 0.08), 0.065, sz * (d / 2 - 0.06), { seg: 10 }));
+      const bk = ['#8a9a8e', '#c9b99a', '#6f7f96', '#d7cdbd']; bk.forEach((c, i) => g.add(rbox(M.paint(c, { grain: 0 }), 0.2 - i * 0.012, 0.028, 0.14, -w / 2 + 0.22, 0.464 + i * 0.029, 0, { r: 0.003 })));
+      return g;
+  },
+});
+const RUG_TONES = [{ id: 'beige', nameKo: '베이지', color: '#e7dfd1' }, { id: 'grey', nameKo: '그레이', color: '#cfd0cf' }, { id: 'sage', nameKo: '세이지', color: '#c5ccb9' }, { id: 'terra', nameKo: '테라코타', color: '#c99a7f' }, { id: 'navy', nameKo: '네이비', color: '#5b6880' }];
+const rugItem = (W, D) => ({
+  nameKo: `러그 ${W * 100}×${D * 100}`, fam: 'rug', sizeKo: `${W * 100}×${D * 100}`, cat: '거실', size: { w: W, d: D, h: 0.012 }, flat: true, variants: { tone: RUG_TONES },
+  build(v) { const base = pick(RUG_TONES, v.tone); const o = rbox(M.rug({ base, accent: new THREE.Color(base).multiplyScalar(0.78).getStyle(), line: new THREE.Color(base).multiplyScalar(0.6).getStyle() }), W, 0.012, D, 0, 0.006, 0, { r: 0.005, cast: false }); const uv = o.geometry.attributes.uv, p = o.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getZ(i) / D + 0.5); return group(o); },
+});
+/** TV: 대각선 인치로 크기를 정한다(16:9) */
+const tvItem = inch => { const sw = inch * 0.0254 * 0.8716, sh = inch * 0.0254 * 0.4903, w = +(sw + 0.016).toFixed(2), bh = sh + 0.016, foot = Math.min(0.28, 0.2 + inch * 0.001); return {
+  nameKo: `${inch}인치 TV`, fam: 'tv', sizeKo: `${inch}″`, cat: '거실', size: { w, d: +(foot + 0.02).toFixed(2), h: +(bh + 0.05).toFixed(2) }, surface: true,
+  build() {
+    const g = new THREE.Group(), bk = M.plastic('#0d0d0f', { rough: 0.35 });
+    g.add(rbox(bk, w, bh, 0.03, 0, 0.05 + bh / 2, 0, { r: 0.006 }));
+    const s = mesh(new THREE.PlaneGeometry(sw, sh), M.screen(tvScreen(), 0.9), { cast: false }); s.position.set(0, 0.05 + bh / 2, 0.0156); s.userData.screen = true; g.add(s);
+    for (const sx of [-1, 1]) g.add(rbox(bk, 0.03, 0.05, foot, sx * w * 0.34, 0.028, 0, { r: 0.006 }));
+    g.userData.toggle = { labelKo: 'TV 켜기/끄기', target: s }; return g;
+  },
+}; };
 export const items = {
-  sofa3: { nameKo: '3인 패브릭 소파', cat: '거실', size: { w: 2.1, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.1, v, 3) },
-  sofa2: { nameKo: '2인 소파', cat: '거실', size: { w: 1.6, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(1.6, v, 2) },
+  sofa3: { nameKo: '3인 패브릭 소파', fam: 'sofa', sizeKo: '3인', cat: '거실', size: { w: 2.1, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.1, v, 3) },
+  sofa4: { nameKo: '4인 패브릭 소파', fam: 'sofa', sizeKo: '4인', cat: '거실', size: { w: 2.6, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.6, v, 4) },
+  sofa2: { nameKo: '2인 소파', fam: 'sofa', sizeKo: '2인', cat: '거실', size: { w: 1.6, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(1.6, v, 2) },
   armchair: {
     nameKo: '1인 암체어', cat: '거실', size: { w: 0.78, d: 0.8, h: 0.78 }, variants: { fabric: FABRICS, wood: WOODS },
     build(v) {
@@ -77,31 +105,9 @@ export const items = {
   },
   sideTable: { nameKo: '거실 협탁', cat: '거실', size: { w: 0.45, d: 0.45, h: 0.52 }, variants: { wood: WOODS }, build: v => { const g = roundTable(v, 0.22, 0.52, { shelf: true }); g.add(lathe(M.ceramic('#e9e2d4'), [[0.001, 0], [0.035, 0], [0.05, 0.06], [0.03, 0.13], [0.022, 0.16], [0.001, 0.16]], 0.06, 0.52, -0.04)); return g; } },
   coffeeTable: { nameKo: '커피 테이블', cat: '거실', size: { w: 0.8, d: 0.8, h: 0.36 }, variants: { wood: WOODS }, build: v => roundTable(v, 0.4, 0.36) },
-  tvConsole: {
-    nameKo: 'TV 거실장', cat: '거실', size: { w: 1.6, d: 0.4, h: 0.45 }, variants: { wood: WOODS },
-    build(v) {
-      const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), w = 1.6, d = 0.4;
-      g.add(rbox(wd, w, 0.32, d, 0, 0.29, 0, { r: 0.006 }));
-      for (let i = 0; i < 3; i++) g.add(rbox(wd, w / 3 - 0.008, 0.29, 0.016, -w / 3 + i * w / 3, 0.29, d / 2 + 0.006, { r: 0.004 }));
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(M.metal('black'), 0.012, 0.01, 0.13, sx * (w / 2 - 0.08), 0.065, sz * (d / 2 - 0.06), { seg: 10 }));
-      const bk = ['#8a9a8e', '#c9b99a', '#6f7f96', '#d7cdbd']; bk.forEach((c, i) => g.add(rbox(M.paint(c, { grain: 0 }), 0.2 - i * 0.012, 0.028, 0.14, -0.58, 0.464 + i * 0.029, 0, { r: 0.003 })));
-      return g;
-    },
-  },
-  tv55: {
-    nameKo: '55인치 TV', cat: '거실', size: { w: 1.23, d: 0.24, h: 0.76 }, surface: true,
-    build() {
-      const g = new THREE.Group(), bk = M.plastic('#0d0d0f', { rough: 0.35 });
-      g.add(rbox(bk, 1.23, 0.71, 0.03, 0, 0.405, 0, { r: 0.006 }));
-      const s = mesh(new THREE.PlaneGeometry(1.214, 0.694), M.screen(tvScreen(), 0.9), { cast: false }); s.position.set(0, 0.405, 0.0156); s.userData.screen = true; g.add(s);
-      for (const sx of [-1, 1]) { g.add(rbox(bk, 0.03, 0.05, 0.22, sx * 0.42, 0.028, 0, { r: 0.006 })); }
-      g.userData.toggle = { labelKo: 'TV 켜기/끄기', target: s }; return g;
-    },
-  },
-  rug: {
-    nameKo: '러그 200×140', cat: '거실', size: { w: 2.0, d: 1.4, h: 0.012 }, flat: true, variants: { tone: [{ id: 'beige', nameKo: '베이지', color: '#e7dfd1' }, { id: 'grey', nameKo: '그레이', color: '#cfd0cf' }, { id: 'sage', nameKo: '세이지', color: '#c5ccb9' }, { id: 'terra', nameKo: '테라코타', color: '#c99a7f' }, { id: 'navy', nameKo: '네이비', color: '#5b6880' }] },
-    build(v) { const base = pick(this.variants.tone, v.tone); const o = rbox(M.rug({ base, accent: new THREE.Color(base).multiplyScalar(0.78).getStyle(), line: new THREE.Color(base).multiplyScalar(0.6).getStyle() }), 2.0, 0.012, 1.4, 0, 0.006, 0, { r: 0.005, cast: false }); const uv = o.geometry.attributes.uv, p = o.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 2.0 + 0.5, p.getZ(i) / 1.4 + 0.5); return group(o); },
-  },
+  tvConsole: tvConsoleItem(1.6), tvConsole200: tvConsoleItem(2.0), tvConsole240: tvConsoleItem(2.4),
+  tv43: tvItem(43), tv55: tvItem(55), tv65: tvItem(65), tv75: tvItem(75), tv85: tvItem(85), tv98: tvItem(98),
+  rug: rugItem(2.0, 1.4), rug240: rugItem(2.4, 1.7), rug300: rugItem(3.0, 2.0),
   rugRound: {
     nameKo: '원형 러그 150', cat: '거실', size: { w: 1.5, d: 1.5, h: 0.012 }, flat: true, variants: { fabric: FABRICS },
     build(v) { return group(cyl(M.fabric(pick(FABRICS, v.fabric), 'boucle', { tile: 0.1 }), 0.75, 0.75, 0.012, 0, 0.006, 0, { seg: 64, cast: false })); },

@@ -6,11 +6,22 @@ import { FABRICS, WOODS } from './living.js';
 const pick = (l, id) => (l.find(o => o.id === id) || l[0]).color;
 const APPL = [{ id: 'white', nameKo: '화이트', color: '#f1f0ec' }, { id: 'beige', nameKo: '베이지', color: '#ddd3c3' }, { id: 'grey', nameKo: '그레이', color: '#8d9094' }, { id: 'black', nameKo: '블랙', color: '#2a2b2d' }];
 
-function fridge(v) {
-  const g = new THREE.Group(), w = 0.91, d = 0.72, h = 1.82, p = M.lacquer(pick(APPL, v.color), { rough: 0.3 }), side = M.plastic('#c9cacc', { rough: 0.4 });
+/** 냉장고: cols=문 열 수(1=상냉장·하냉동 2도어, 2=4도어) */
+function fridge(v, w = 0.91, d = 0.72, h = 1.82, cols = 2) {
+  const g = new THREE.Group(), p = M.lacquer(pick(APPL, v.color), { rough: 0.3 }), side = M.plastic('#c9cacc', { rough: 0.4 }), split = h * 0.42;
   g.add(rbox(side, w, h - 0.02, d - 0.06, 0, h / 2 + 0.01, -0.03, { r: 0.006 }));
-  for (const [x, y, hh] of [[-w / 4, 1.3, 1.02], [w / 4, 1.3, 1.02], [-w / 4, 0.4, 0.74], [w / 4, 0.4, 0.74]]) g.add(rbox(p, w / 2 - 0.006, hh - 0.006, 0.06, x, y + (y > 1 ? 0 : 0.01), d / 2 - 0.03, { r: 0.006 }));
+  for (let c = 0; c < cols; c++) { const x = cols === 1 ? 0 : (c ? 1 : -1) * w / 4, dw = w / cols - 0.006;
+    g.add(rbox(p, dw, h - split - 0.03, 0.06, x, split + (h - split) / 2, d / 2 - 0.03, { r: 0.006 })); g.add(rbox(p, dw, split - 0.05, 0.06, x, 0.04 + (split - 0.05) / 2, d / 2 - 0.03, { r: 0.006 }));
+    if (cols === 1) for (const y of [split + 0.3, split - 0.3]) g.add(rbox(M.metal('steel'), 0.02, 0.3, 0.02, w / 2 - 0.06, y, d / 2 + 0.012, { r: 0.006 }));
+  }
   return g;
+}
+const fridgeItem = (nameKo, sizeKo, w, d, h, cols) => ({ nameKo, fam: 'fridge', sizeKo, cat: '가전', size: { w, d, h }, variants: { color: APPL }, build: v => fridge(v, w, d, h, cols) });
+const washer = (nameKo, sizeKo, k, stack) => ({ nameKo, fam: 'washer', sizeKo, cat: '가전', size: { w: +(0.6 * k).toFixed(2), d: +(0.64 * k).toFixed(2), h: +((stack ? 1.7 : 0.85) * k).toFixed(2) }, variants: { color: APPL }, build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); drum(g, 0.01, b); if (stack) drum(g, 0.86, b); g.scale.setScalar(k); return g; } });
+function styler(v) {
+  const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color), { rough: 0.25 });
+  g.add(rbox(M.plastic('#c9cacc', { rough: 0.4 }), 0.445, 1.83, 0.53, 0, 0.925, -0.03, { r: 0.008 })); g.add(rbox(b, 0.445, 1.8, 0.05, 0, 0.93, 0.265, { r: 0.008 }));
+  g.add(rbox(M.glass({ tint: '#111', opacity: 0.85 }), 0.3, 0.05, 0.004, 0, 1.45, 0.292, { r: 0.002, cast: false })); return g;
 }
 function drum(g, y, body) {
   g.add(rbox(body, 0.6, 0.84, 0.62, 0, y + 0.42, 0, { r: 0.012 }));
@@ -19,8 +30,12 @@ function drum(g, y, body) {
   g.add(rbox(M.plastic('#17181a', { rough: 0.3 }), 0.5, 0.06, 0.008, 0, y + 0.77, 0.312, { r: 0.003 }));
 }
 export const items = {
-  fridge: { nameKo: '냉장고(4도어)', cat: '가전', size: { w: 0.91, d: 0.72, h: 1.82 }, variants: { color: APPL }, build: fridge },
-  washerTower: { nameKo: '세탁기·건조기 타워', cat: '가전', size: { w: 0.6, d: 0.64, h: 1.7 }, variants: { color: APPL }, build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); drum(g, 0.01, b); drum(g, 0.86, b); return g; } },
+  fridge: fridgeItem('냉장고 4도어(키친핏 600L)', '4도어 600L', 0.91, 0.72, 1.82, 2),
+  fridge2: fridgeItem('냉장고 2도어(300L)', '2도어 300L', 0.6, 0.68, 1.72, 1),
+  fridgeXL: fridgeItem('냉장고 4도어 대용량(870L)', '4도어 870L', 0.91, 0.92, 1.85, 2),
+  fridgeKimchi: fridgeItem('김치냉장고 스탠드형', '김치 스탠드', 0.67, 0.72, 1.8, 1),
+  styler: { nameKo: '의류관리기', cat: '가전', size: { w: 0.45, d: 0.59, h: 1.85 }, variants: { color: APPL }, build: styler },
+  washerTower: washer('세탁기·건조기 타워', '타워 21kg', 1, true), washerSingle: washer('드럼 세탁기', '단독 21kg', 1, false), washerTowerXL: washer('세탁기·건조기 타워 대용량', '타워 25kg', 1.15, true),
   airPurifier: {
     nameKo: '공기청정기', cat: '가전', size: { w: 0.32, d: 0.32, h: 0.6 }, variants: { color: APPL },
     build(v) { const g = new THREE.Group(), b = M.plastic(pick(APPL, v.color), { rough: 0.5 }); g.add(rbox(b, 0.32, 0.58, 0.32, 0, 0.3, 0, { r: 0.05, seg: 5 })); g.add(cyl(M.plastic('#2b2c2e'), 0.12, 0.12, 0.01, 0, 0.592, 0, { seg: 32 })); for (let i = 0; i < 9; i++) g.add(rbox(M.plastic('#2b2c2e'), 0.24, 0.006, 0.003, 0, 0.1 + i * 0.03, 0.161)); return g; },

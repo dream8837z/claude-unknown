@@ -1,6 +1,11 @@
 // 앱 본체: 렌더러·조명·시점(둘러보기/입체/평면)·꾸미기(선택·이동·회전·추가·삭제)·저장.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { buildShell, PLAN, H } from '../arch/shell.js';
 import { CATALOG, CATEGORIES } from '../data/catalog.js';
 import { DEFAULT_LAYOUT } from '../data/layout.default.js';
@@ -27,28 +32,19 @@ const scene = new THREE.Scene();
 const rig = new THREE.Group(); scene.add(rig);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 80); camera.rotation.order = 'YXZ'; rig.add(camera);
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+const baseEnv = pmrem.fromScene(new RoomEnvironment(), 0.03).texture; scene.environment = baseEnv;
+// 후처리: 구석·가구 밑 음영(GTAO) → 톤매핑. 화질 '가볍게'에서는 끈다.
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 4, 4); composer.addPass(gtao); composer.addPass(new OutputPass());
+gtao.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.4, thickness: 0.4, scale: 1.6, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1, rings: 2, samples: 16 }); gtao.blendIntensity = 0.92;
+gtao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material; if (o.isPoints || o.isLine || o.isSprite || o.userData.noAO || (o.isMesh && m && !Array.isArray(m) && (m.transparent || m.isMeshBasicMaterial))) { o.visible = false; cache.push(o); } }); };
 
-function skyTexture(night) {
-  const W = 4096, c = document.createElement('canvas'); c.width = W; c.height = 2048; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 2048);
-  if (night) { g.addColorStop(0, '#070b16'); g.addColorStop(0.47, '#1a2238'); g.addColorStop(0.5, '#3b3545'); g.addColorStop(0.52, '#15161c'); g.addColorStop(1, '#0b0c10'); }
-  else { g.addColorStop(0, '#5f9fdc'); g.addColorStop(0.36, '#a9cfee'); g.addColorStop(0.495, '#e4eef3'); g.addColorStop(0.52, '#b9bfb8'); g.addColorStop(1, '#8f958c'); }
-  x.fillStyle = g; x.fillRect(0, 0, W, 2048);
-  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  if (!night) for (let i = 0; i < 26; i++) { const cx = rnd() * W, cy = 240 + rnd() * 520, r = 120 + rnd() * 240; const cg = x.createRadialGradient(cx, cy, 0, cx, cy, r); cg.addColorStop(0, 'rgba(255,255,255,.5)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = cg; x.fillRect(cx - r, cy - r * 0.5, r * 2, r); }
-  // 고층에서 내려다본 동네: 지평선 아래로 갈수록 건물이 가까워져 커진다
-  const roofs = night ? ['#1b1e27', '#22252f', '#191b22', '#262a35'] : ['#d9d6cf', '#c9c4ba', '#b8b3a9', '#c4a79a', '#a9b3a4', '#e6e3dd', '#b9a08f', '#9fa9b0'];
-  for (let r = 0; r < 46; r++) { const k = r / 45, y = 1026 + Math.pow(k, 1.7) * 470, bw = 5 + k * 46, bh = 3 + k * 30;
-    for (let bx = -rnd() * bw; bx < W; bx += bw * (0.75 + rnd() * 0.9)) { if (rnd() < 0.12) { if (!night) { x.fillStyle = '#7f9a78'; x.fillRect(bx, y - bh * 0.4, bw * 0.8, bh * 0.5); } continue; }
-      const w = bw * (0.5 + rnd() * 0.5), h = bh * (0.7 + rnd() * 1.6) * (rnd() < 0.07 ? 2.6 : 1); x.fillStyle = roofs[rnd() * roofs.length | 0]; x.fillRect(bx, y - h, w, h);
-      x.fillStyle = night ? 'rgba(0,0,0,.35)' : 'rgba(60,60,70,.22)'; x.fillRect(bx + w * 0.62, y - h, w * 0.38, h);
-      if (night) { for (let j = 0; j < 3; j++) if (rnd() > 0.5) { x.fillStyle = `rgba(255,${205 + rnd() * 40 | 0},150,.9)`; x.fillRect(bx + 1 + rnd() * (w - 3), y - h + 1 + rnd() * Math.max(1, h - 3), 2 + k * 2, 2 + k * 2); } }
-      else if (h > 10) { x.fillStyle = 'rgba(70,80,95,.35)'; for (let wy = y - h + 3; wy < y - 2; wy += 5) x.fillRect(bx + 1.5, wy, w * 0.55, 1.6); } } }
-  const hz = x.createLinearGradient(0, 1000, 0, 1130); hz.addColorStop(0, night ? 'rgba(40,44,66,.9)' : 'rgba(226,236,242,.95)'); hz.addColorStop(1, 'rgba(226,236,242,0)'); x.fillStyle = hz; x.fillRect(0, 1000, W, 130);
-  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
-const SKY = { day: skyTexture(false), night: skyTexture(true) };
+const SKY = {};
+// 창밖 풍경은 두지 않는다: 밝은 하늘빛만 채운다
+const backdrop = null;
+for (const [k, a, b] of [['day', '#8fb9e6', '#eef3f7'], ['night', '#0b1020', '#232a3d']]) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; SKY[k] = t; }
 
 // ── 집(건축) ─────────────────────────────────────────────
 const shell = buildShell(); scene.add(shell.root);
@@ -71,30 +67,49 @@ const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT);
 const sun = new THREE.DirectionalLight('#fff1dc', 3.6); sun.position.set(CENTER.x + 2.6, 6.2, 6.5); sun.target.position.set(CENTER.x, 0, -2.6); scene.add(sun, sun.target);
 sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 7, bottom: -7, near: 0.5, far: 26 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025;
 const hemi = new THREE.HemisphereLight('#dfeaf5', '#b9a58c', 0.35); scene.add(hemi);
+RectAreaLightUniformsLib.init();
+const winLights = PLAN.windows.map(w => { const l = new THREE.RectAreaLight('#e6f0ff', 5, (w.x1 - w.x0) / 100, 2.0); l.position.set((w.x0 + w.x1) / 200, 1.3, -0.06); l.lookAt((w.x0 + w.x1) / 200, 1.1, -6); scene.add(l); return l; });
 const roomLights = [];
 for (const [x, y, warm, power] of [[146, 205, 0, 7], [467, 150, 0, 7], [467, 330, 0, 7], [500, 705, 0, 7], [190, 765, 1, 4], [80, 634, 0, 4]]) {
-  const p = new THREE.PointLight(warm ? '#ffdcae' : '#fff0d8', 0, 7.5, 1.6); p.position.set(x / 100, H - 0.25, -y / 100); p.userData.power = power; scene.add(p); roomLights.push(p);
+  const p = new THREE.PointLight(warm ? '#ffdcae' : '#fff0d8', 0, 7.5, 1.6); p.position.set(x / 100, H - 0.25, -y / 100); p.userData.power = power; p.userData.day = y > 450 ? 0.5 : 0.12; scene.add(p); roomLights.push(p);
 }
 const BG = { day: new THREE.Color('#e7e1d8'), night: new THREE.Color('#15161b') };
-function applyBackground() { const n = S.night; scene.background = S.mode === 'walk' ? (n ? SKY.night : SKY.day) : (n ? BG.night : BG.day); document.body.style.background = n ? '#15161b' : '#e7e1d8'; }
+function applyBackground() { const n = S.night; if (backdrop) backdrop.visible = S.mode === 'walk'; scene.background = S.mode === 'walk' ? (n ? SKY.night : SKY.day) : (n ? BG.night : BG.day); document.body.style.background = n ? '#15161b' : '#e7e1d8'; }
 function applyLighting() {
   const n = S.night;
-  sun.intensity = n ? 0 : 3.6; sun.castShadow = !n; hemi.intensity = n ? 0.03 : 0.35;
-  scene.environmentIntensity = n ? 0.1 : 0.5; applyBackground();
-  renderer.toneMappingExposure = n ? 1.05 : 0.92;
-  for (const p of roomLights) p.intensity = p.userData.power * (n ? 1 : 0.42);
+  sun.intensity = n ? 0 : 4.2; sun.castShadow = !n; hemi.intensity = n ? 0.02 : 0.12; for (const l of winLights) l.intensity = n ? 0 : 3;
+  if (backdrop) backdrop.material.color.set(n ? '#1b2134' : '#ffffff');
+   applyBackground();
+  renderer.toneMappingExposure = n ? 1.0 : 0.8;
+  for (const p of roomLights) p.intensity = p.userData.power * (n ? 1 : p.userData.day);
   for (const l of shell.lights) l.mesh.material.emissiveIntensity = l.mesh.material.userData.baseEmissive * (n ? 1.5 : 0.75);
   for (const it of S.items) if (it.lamp) it.lamp.intensity = n ? it.lamp.userData.power : 0;
-  renderer.shadowMap.needsUpdate = true; invalidate(3);
+  renderer.shadowMap.needsUpdate = true; scheduleBake(); invalidate(3);
 }
-const QUAL = [{ pr: 1, sh: 1024 }, { pr: 1.5, sh: 2048 }, { pr: 2, sh: 4096 }];
+// 실내 반사·간접광: 거실 한가운데에서 집 안을 둘러 찍어 환경맵으로 쓴다(바닥색·창빛이 가구에 묻어난다)
+const cubeRT = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }), cubeCam = new THREE.CubeCamera(0.08, 80, cubeRT); cubeCam.position.set(4.67, 1.25, -2.6);
+let localEnv = null, bakeT = 0;
+function scheduleBake() { clearTimeout(bakeT); bakeT = setTimeout(bakeEnv, 120); }
+function bakeEnv() {
+  if (renderer.xr.isPresenting) return; const n = S.night;
+  const keep = { clip: renderer.clippingPlanes, ceil: shell.ceil.visible, caps: caps.visible, sel: selBox.visible, lab: labels.visible, bg: scene.background };
+  renderer.clippingPlanes = []; shell.ceil.visible = true; caps.visible = false; selBox.visible = false; labels.visible = false; scene.background = n ? SKY.night : SKY.day;
+  scene.environment = baseEnv; scene.environmentIntensity = n ? 0.05 : 0.3; if (backdrop && !n) backdrop.material.color.setScalar(3.2);
+  renderer.shadowMap.needsUpdate = true; cubeCam.update(renderer, scene);
+  const env = pmrem.fromCubemap(cubeRT.texture).texture; localEnv?.dispose(); localEnv = env;
+  if (backdrop) backdrop.material.color.set(n ? '#1b2134' : '#ffffff');
+  renderer.clippingPlanes = keep.clip; shell.ceil.visible = keep.ceil; caps.visible = keep.caps; selBox.visible = keep.sel; labels.visible = keep.lab; scene.background = keep.bg;
+  scene.environment = env; scene.environmentIntensity = n ? 0.7 : 0.55; renderer.shadowMap.needsUpdate = true; invalidate(3);
+}
+const QUAL = [{ pr: 1, sh: 1024, ao: 0 }, { pr: 1.5, sh: 2048, ao: 12 }, { pr: 2, sh: 4096, ao: 16 }];
 function applyQuality() {
   const q = QUAL[S.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr));
   if (sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  if (q.ao) gtao.updateGtaoMaterial({ samples: q.ao });
   renderer.shadowMap.needsUpdate = true; resize();
   document.querySelectorAll('#qual button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === S.quality)));
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (S.edit) applyViewOffset(); camera.updateProjectionMatrix(); invalidate(3); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; if (S.edit) applyViewOffset(); camera.updateProjectionMatrix(); invalidate(3); }
 addEventListener('resize', resize);
 
 // ── 가구 ────────────────────────────────────────────────
@@ -126,7 +141,17 @@ function isFree(it, x = it.x, y = it.y, rot = it.rot) {
   for (const o of S.items) { if (o === it || o.h) continue; const od = CATALOG[o.type]; if (od.flat || od.wall) continue; if (overlap(f, footprint(o), 0.6)) return false; }
   return true;
 }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(S.items.map(({ type, x, y, rot, h, v }) => ({ type, x, y, rot, h, v })))); } catch { /* 저장소를 쓸 수 없는 환경 */ } rebuildWalk(); renderer.shadowMap.needsUpdate = true; invalidate(3); }
+// 실행취소: 바뀔 때마다 배치 전체를 한 장씩 쌓아 둔다
+const HIST = { list: [], i: -1 };
+const snapshot = () => JSON.stringify(S.items.map(({ type, x, y, rot, h, v }) => ({ type, x, y, rot, h, v })));
+function histUI() { $('#bUndo').disabled = HIST.i <= 0; $('#bRedo').disabled = HIST.i >= HIST.list.length - 1; }
+function histPush(js) { if (HIST.list[HIST.i] === js) return; HIST.list.length = HIST.i + 1; HIST.list.push(js); if (HIST.list.length > 80) HIST.list.shift(); HIST.i = HIST.list.length - 1; histUI(); }
+function histGo(step) {
+  const i = HIST.i + step; if (i < 0 || i >= HIST.list.length) return; HIST.i = i; setSel(null);
+  for (const it of [...S.items]) removeItem(it); for (const d of JSON.parse(HIST.list[i])) addItem(d);
+  save(false); histUI(); hint(step < 0 ? '한 단계 되돌렸습니다' : '다시 적용했습니다');
+}
+function save(record = true) { scheduleBake(); const js = snapshot(); if (record) histPush(js); try { localStorage.setItem(STORE, js); } catch { /* 저장소를 쓸 수 없는 환경 */ } rebuildWalk(); renderer.shadowMap.needsUpdate = true; invalidate(3); }
 function loadLayout(reset = false) {
   for (const it of [...S.items]) removeItem(it);
   let data = null; if (!reset) try { data = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { data = null; }
@@ -160,6 +185,8 @@ function setSel(it) {
       for (const o of list) { const b = document.createElement('button'); b.className = 'sw'; b.style.background = METAL_HEX[o.color] || o.color; b.setAttribute('aria-label', o.nameKo); b.title = o.nameKo; b.setAttribute('aria-pressed', String(o.id === cur)); b.onclick = () => { it.v[key] = o.id; buildItem(it); setSel(it); save(); }; g.append(b); }
       box.append(g);
     }
+    const fam = famList(it.type);
+    if (fam.length > 1) { const g = document.createElement('div'); g.className = 'vg'; for (const id of fam) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = CATALOG[id].sizeKo; b.setAttribute('aria-label', CATALOG[id].nameKo); b.setAttribute('aria-pressed', String(id === it.type)); b.onclick = () => { if (id !== it.type) { swapType(it, id); save(); } }; g.append(b); } box.prepend(g); }
     box.hidden = !box.children.length;
   }
   updateSel();
@@ -285,10 +312,39 @@ addEventListener('keyup', e => keys.delete(e.code));
 // ── 꾸미기 조작 ──────────────────────────────────────────
 function rotateSel(deg) { const it = S.sel; if (!it) return; const prev = it.rot; it.rot = (it.rot + deg) % 360; if (!isFree(it) && isFree(it, it.x, it.y, prev)) hint('돌리니 주변과 겹칩니다. 자리를 조금 옮겨 주세요'); placeItem(it); updateSel(); save(); }
 function freeSpotNear(it, x, y) { for (let r = 0; r <= 400; r += 20) for (let a = 0; a < (r ? 16 : 1); a++) { const px = Math.round((x + Math.cos(a / 16 * 6.283) * r) / 5) * 5, py = Math.round((y + Math.sin(a / 16 * 6.283) * r) / 5) * 5; if (isFree(it, px, py)) return [px, py]; } return [x, y]; }
-function addFromCatalog(type) {
-  const tx = clamp(orbit.target.x * 100, 60, BX1 - 60), ty = clamp(-orbit.target.z * 100, 60, BY1 - 60);
-  const it = addItem({ type, x: tx, y: ty, rot: 0 }); [it.x, it.y] = freeSpotNear(it, tx, ty); placeItem(it); setSel(it); save(); hint(`${CATALOG[type].nameKo} 추가 — 끌어서 자리를 잡으세요`);
+// 같은 종류(크기만 다른 것) 묶음과 권장 자리
+const famOf = t => CATALOG[t].fam || t, famList = t => Object.keys(CATALOG).filter(k => CATALOG[k].fam && CATALOG[k].fam === CATALOG[t].fam).sort((a, b) => CATALOG[a].size.w * CATALOG[a].size.h - CATALOG[b].size.w * CATALOG[b].size.h);
+const SINGLE = new Set(['tv', 'tvConsole', 'bed', 'sofa', 'rug', 'desk']);
+const SLOTS = {}; for (const d of DEFAULT_LAYOUT) (SLOTS[famOf(d.type)] ||= []).push({ x: d.x, y: d.y, rot: d.rot || 0, h: d.h || 0 });
+/** 크기·모델만 바꾼다: 자리는 그대로, 등(벽 쪽)을 맞춰 둔다 */
+function swapType(it, type) {
+  const d0 = CATALOG[it.type].size.d, d1 = CATALOG[type].size.d, a = rad(it.rot), sh = (d1 - d0) * 50;
+  it.type = type; if (!CATALOG[type].flat && !it.h) { it.x += Math.sin(a) * sh; it.y -= Math.cos(a) * sh; }
+  buildItem(it); setSel(it); if (!isFree(it)) hint('크기가 커져 주변과 겹칩니다. 자리를 조금 옮겨 주세요');
 }
+function toSlot(it, used) {
+  for (const sl of SLOTS[famOf(it.type)] || []) { if (used?.has(sl)) continue; const keep = [it.x, it.y, it.rot, it.h];
+    Object.assign(it, { x: sl.x, y: sl.y, rot: sl.rot, h: sl.h }); if (used || isFree(it)) { used?.add(sl); placeItem(it); return true; } [it.x, it.y, it.rot, it.h] = keep; }
+  return false;
+}
+function addFromCatalog(type) {
+  const fam = famOf(type), def = CATALOG[type], old = SINGLE.has(fam) && S.items.find(o => famOf(o.type) === fam);
+  if (old) { if (old.type === type) { setSel(old); return hint(`${def.nameKo}는 이미 놓여 있습니다. 하나 더 두려면 복제를 누르세요`); } swapType(old, type); save(); return hint(`기존 자리에 ${def.nameKo}로 바꿔 넣었습니다`); }
+  const tx = clamp(orbit.target.x * 100, 60, BX1 - 60), ty = clamp(-orbit.target.z * 100, 60, BY1 - 60);
+  const it = addItem({ type, x: tx, y: ty, rot: 0 });
+  if (toSlot(it)) { setSel(it); save(); return hint(`${def.nameKo}를 권장 자리에 놓았습니다`); }
+  [it.x, it.y] = freeSpotNear(it, tx, ty); placeItem(it); setSel(it); save(); hint(`${def.nameKo} 추가 — 끌어서 자리를 잡으세요`);
+}
+/** 자동 배치: 고른 가구·색은 두고 자리만 권장 위치로 */
+function autoArrange() {
+  const used = new Set(), rest = []; setSel(null);
+  for (const it of S.items) if (!toSlot(it, used)) rest.push(it);
+  for (const it of rest) if (!isFree(it)) { [it.x, it.y] = freeSpotNear(it, it.x, it.y); placeItem(it); }
+  save(); hint(rest.length ? `자동 배치 완료 — 권장 자리가 없는 ${rest.length}개는 가까운 빈 곳에 두었습니다` : '자동 배치 완료');
+}
+$('#bAuto').onclick = () => { autoArrange(); $('#menu').hidden = true; };
+$('#bUndo').onclick = () => histGo(-1); $('#bRedo').onclick = () => histGo(1);
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); } if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); histGo(1); } });
 $('#aRot').onclick = () => rotateSel(90); $('#aRot15').onclick = () => rotateSel(15);
 $('#aDup').onclick = () => { const s = S.sel; if (!s) return; const it = addItem({ ...s, v: { ...s.v } }); [it.x, it.y] = freeSpotNear(it, s.x + 30, s.y - 30); placeItem(it); setSel(it); save(); };
 $('#aDel').onclick = () => { if (S.sel) { removeItem(S.sel); save(); } };
@@ -358,13 +414,13 @@ function tick(now) {
   for (const d of anims) { const u = d.userData.door, a = u.anim; a.t = Math.min(1, a.t + dt / 0.55); const k = 1 - Math.pow(1 - a.t, 3), v = a.from + (a.to - a.from) * k; if (u.slide) d.position.z = v; else d.rotation.y = v; if (a.t >= 1) { anims.delete(d); renderer.shadowMap.needsUpdate = true; } invalidate(); }
   if (thumbQueue.length && S.edit && !gesture) { bakeThumb(thumbQueue.shift()); }
   if (dirty <= 0) return; dirty--;
-  applyCamera(dt); const t0 = performance.now(); renderer.render(scene, camera);
+  applyCamera(dt); const t0 = performance.now(); if (QUAL[S.quality].ao) composer.render(); else renderer.render(scene, camera);
   if (S.quality > 0 && MOBILE) { slow = performance.now() - t0 > 45 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40) { S.quality--; slow = 0; applyQuality(); } }
 }
 
 // ── 시작 ────────────────────────────────────────────────
-loadLayout(); unstick(); applyQuality(); applyLighting(); setMode('doll', true); orbit.dist = dollFit();
+loadLayout(); histPush(snapshot()); unstick(); applyQuality(); setMode('doll', true); applyLighting(); bakeEnv(); orbit.dist = dollFit();
 renderer.setAnimationLoop(tick);
 requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('out'); hint(HINT.doll); window.__ready = true; }));
 // 검증용 훅(화면 캡처 도구가 쓴다)
-window.__app = { S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
+window.__app = { HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };

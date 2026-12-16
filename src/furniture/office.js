@@ -59,14 +59,16 @@ function woodChair(v) {
   for (const sx of [-1, 1]) g.add(cyl(wd, 0.014, 0.014, 0.4, sx * 0.17, 0.66, -0.19, { seg: 12 }));
   g.add(rbox(wd, 0.4, 0.1, 0.02, 0, 0.8, -0.19, { r: 0.008 })); return g;
 }
+const dining = (nameKo, sizeKo, W) => ({
+  nameKo, fam: 'dining', sizeKo, cat: '주방', size: { w: W, d: 0.8, h: 0.74 }, variants: { wood: WOODS },
+  build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood), { rough: 0.45 }); g.add(rbox(wd, W, 0.03, 0.8, 0, 0.725, 0, { r: 0.01 })); for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(wd, 0.025, 0.018, 0.71, sx * (W / 2 - 0.07), 0.355, sz * 0.33, { seg: 14 })); return g; },
+});
 export const items = {
-  deskSet: { nameKo: '컴퓨터 책상 세트(120)', cat: '서재', size: { w: 1.2, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.2) },
-  deskSet140: { nameKo: '컴퓨터 책상 세트(140)', cat: '서재', size: { w: 1.4, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.4) },
+  deskSet: { nameKo: '컴퓨터 책상 세트(120)', fam: 'desk', sizeKo: '120', cat: '서재', size: { w: 1.2, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.2) },
+  deskSet160: { nameKo: '컴퓨터 책상 세트(160)', fam: 'desk', sizeKo: '160', cat: '서재', size: { w: 1.6, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.6) },
+  deskSet140: { nameKo: '컴퓨터 책상 세트(140)', fam: 'desk', sizeKo: '140', cat: '서재', size: { w: 1.4, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.4) },
   officeChair: { nameKo: '사무용 의자', cat: '서재', size: { w: 0.62, d: 0.62, h: 1.12 }, variants: { fabric: FABRICS }, build: officeChair },
-  diningTable: {
-    nameKo: '2인 식탁', cat: '주방', size: { w: 0.8, d: 0.8, h: 0.74 }, variants: { wood: WOODS },
-    build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood), { rough: 0.45 }); g.add(rbox(wd, 0.8, 0.03, 0.8, 0, 0.725, 0, { r: 0.01 })); for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(wd, 0.025, 0.018, 0.71, sx * 0.33, 0.355, sz * 0.33, { seg: 14 })); return g; },
-  },
+  diningTable: dining('2인 식탁', '2인', 0.8), diningTable4: dining('4인 식탁', '4인', 1.2), diningTable6: dining('6인 식탁', '6인', 1.6),
   diningChair: { nameKo: '원목 의자', cat: '주방', size: { w: 0.44, d: 0.46, h: 0.86 }, variants: { wood: WOODS }, build: woodChair },
   stool: { nameKo: '스툴', cat: '주방', size: { w: 0.34, d: 0.34, h: 0.45 }, variants: { wood: WOODS }, build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)); g.add(cyl(wd, 0.17, 0.17, 0.035, 0, 0.43, 0, { seg: 40 })); for (let i = 0; i < 3; i++) { const a = i * 2.094; g.add(tube(wd, [[Math.cos(a) * 0.09, 0.42, Math.sin(a) * 0.09], [Math.cos(a) * 0.15, 0.01, Math.sin(a) * 0.15]], 0.014, { seg: 2, rseg: 10 })); } return g; } },
 };

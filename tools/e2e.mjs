@@ -14,8 +14,8 @@ let items = await st(); ok('기본 배치 13개', items.length === 13, `${items.
 ok('기본 배치 전부 충돌 없음', await page.evaluate(() => window.__app.S.items.every(i => window.__app.isFree(i))));
 ok('냉장고·세탁기 중복 없음', !items.some(i => ['fridge', 'washerTower', 'standAircon'].includes(i.type)));
 // 꾸미기: 평면 보기에서 협탁을 끌어 옮긴다
-await page.click('#bEdit'); await page.click('[data-mode="plan"]'); await page.waitForTimeout(3500);
-const idx = items.findIndex(i => i.type === 'sideTable'); const p = await proj(idx);
+await page.click('#bEdit'); await page.click('[data-mode="plan"]'); const idx = items.findIndex(i => i.type === 'sideTable'); let p = await proj(idx);
+for (let k = 0; k < 40; k++) { await page.waitForTimeout(500); const q = await proj(idx); const still = Math.hypot(q.x - p.x, q.y - p.y) < 0.5; p = q; if (still && k > 2) break; } // 시점 전환이 끝날 때까지
 console.log('  협탁 화면 좌표', Math.round(p.x), Math.round(p.y), '→ 닿는 요소:', await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id || document.elementFromPoint(x, y)?.className, p));
 await page.mouse.move(p.x, p.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) { await page.mouse.move(p.x + k * 6, p.y - k * 9); await page.waitForTimeout(30); } await page.mouse.up(); await page.waitForTimeout(200);
 let after = await st(); ok('끌어서 이동', Math.hypot(after[idx].x - items[idx].x, after[idx].y - items[idx].y) > 20, `(${items[idx].x},${items[idx].y}) → (${after[idx].x},${after[idx].y})`);
@@ -41,5 +41,19 @@ ok('동쪽 벽에서 멈춤', w.x > 500 && w.x <= 612 && !w.blocked, `x=${w.x.to
 ok('화면 오류 없음', errs.length === 0, errs.join(' | '));
 // 초기화
 await page.click('#bMore'); await page.click('#bReset'); await page.click('#bReset'); ok('처음 배치로 되돌리기', (await st()).length === 13);
+// 크기 교체·자동 배치·실행취소
+const T = () => page.evaluate(() => { const a = window.__app, f = t => a.S.items.find(i => i.type.startsWith(t)); const tv = f('tv4') || f('tv5') || f('tv6') || f('tv7') || f('tv8') || f('tv9'), sofa = f('sofa'); return { tv: tv.type, tvx: tv.x, tvy: tv.y, n: a.S.items.length, sofa: [sofa.x, sofa.y], hi: a.HIST.i }; });
+const t0 = await T();
+await page.evaluate(() => window.__app.addFromCatalog('tv85')); let t1 = await T();
+ok('큰 TV는 기존 TV 자리에 교체', t1.tv === 'tv85' && t1.n === t0.n && t1.tvx === t0.tvx && t1.tvy === t0.tvy, `${t0.tv}→${t1.tv} (${t1.tvx},${t1.tvy}) ${t1.n}개`);
+await page.evaluate(() => window.__app.addFromCatalog('fridgeXL')); ok('대형 냉장고 추가·충돌 없음', await page.evaluate(() => { const a = window.__app, it = a.S.items.find(i => i.type === 'fridgeXL'); return !!it && a.isFree(it); }));
+await page.click('#bUndo'); await page.click('#bUndo'); t1 = await T(); ok('실행취소 2번 → 원래대로', t1.tv === t0.tv && t1.n === t0.n, `${t1.tv} ${t1.n}개`);
+await page.click('#bRedo'); t1 = await T(); ok('다시 실행', t1.tv === 'tv85');
+await page.evaluate(() => { const a = window.__app, s = a.S.items.find(i => i.type.startsWith('sofa')); s.x = 480; s.y = 300; a.autoArrange(); }); t1 = await T();
+ok('자동 배치로 소파가 권장 자리로', t1.sofa[0] === 351 && t1.sofa[1] === 170 && t1.tv === 'tv85', `소파 (${t1.sofa})`);
+await page.evaluate(() => { const a = window.__app; a.setEdit(true, true); a.setSel(a.S.items.find(i => i.type.startsWith('tv') && !i.type.startsWith('tvC'))); }); await page.waitForTimeout(300);
+ok('크기 선택 칩 6개(TV)', await page.locator('#selvars .chip').count() === 6);
+await page.locator('#selvars .chip', { hasText: '65' }).click(); ok('칩으로 65인치 교체', (await T()).tv === 'tv65');
+ok('화면 오류 없음(추가 기능)', errs.length === 0, errs.join(' | '));
 await browser.close(); server.httpServer?.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(results.every(Boolean) ? 0 : 1);
