@@ -65,8 +65,8 @@ const dining = (nameKo, sizeKo, W) => ({
 });
 export const items = {
   deskSet: { nameKo: '컴퓨터 책상 세트(120)', fam: 'desk', sizeKo: '120', cat: '서재', size: { w: 1.2, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.2) },
-  deskSet160: { nameKo: '컴퓨터 책상 세트(160)', fam: 'desk', sizeKo: '160', cat: '서재', size: { w: 1.6, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.6) },
   deskSet140: { nameKo: '컴퓨터 책상 세트(140)', fam: 'desk', sizeKo: '140', cat: '서재', size: { w: 1.4, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.4) },
+  deskSet160: { nameKo: '컴퓨터 책상 세트(160)', fam: 'desk', sizeKo: '160', cat: '서재', size: { w: 1.6, d: 0.6, h: 1.22 }, variants: { wood: WOODS }, build: v => deskSet(v, 1.6) },
   officeChair: { nameKo: '사무용 의자', cat: '서재', size: { w: 0.62, d: 0.62, h: 1.12 }, variants: { fabric: FABRICS }, build: officeChair },
   diningTable: dining('2인 식탁', '2인', 0.8), diningTable4: dining('4인 식탁', '4인', 1.2), diningTable6: dining('6인 식탁', '6인', 1.6),
   diningChair: { nameKo: '원목 의자', cat: '주방', size: { w: 0.44, d: 0.46, h: 0.86 }, variants: { wood: WOODS }, build: woodChair },

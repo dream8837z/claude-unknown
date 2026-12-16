@@ -9,7 +9,7 @@ const APPL = [{ id: 'white', nameKo: '화이트', color: '#f1f0ec' }, { id: 'bei
 /** 냉장고: cols=문 열 수(1=상냉장·하냉동 2도어, 2=4도어) */
 function fridge(v, w = 0.91, d = 0.72, h = 1.82, cols = 2) {
   const g = new THREE.Group(), p = M.lacquer(pick(APPL, v.color), { rough: 0.3 }), side = M.plastic('#c9cacc', { rough: 0.4 }), split = h * 0.42;
-  g.add(rbox(side, w, h - 0.02, d - 0.06, 0, h / 2 + 0.01, -0.03, { r: 0.006 }));
+  g.add(rbox(side, w, h - 0.02, d - 0.06, 0, h / 2 + 0.01, -0.03, { r: 0.006 })); g.add(rbox(M.plastic('#1d1e20'), w - 0.04, 0.03, d - 0.1, 0, 0.015, -0.03, { r: 0.002 }));
   for (let c = 0; c < cols; c++) { const x = cols === 1 ? 0 : (c ? 1 : -1) * w / 4, dw = w / cols - 0.006;
     g.add(rbox(p, dw, h - split - 0.03, 0.06, x, split + (h - split) / 2, d / 2 - 0.03, { r: 0.006 })); g.add(rbox(p, dw, split - 0.05, 0.06, x, 0.04 + (split - 0.05) / 2, d / 2 - 0.03, { r: 0.006 }));
     if (cols === 1) for (const y of [split + 0.3, split - 0.3]) g.add(rbox(M.metal('steel'), 0.02, 0.3, 0.02, w / 2 - 0.06, y, d / 2 + 0.012, { r: 0.006 }));
@@ -17,14 +17,14 @@ function fridge(v, w = 0.91, d = 0.72, h = 1.82, cols = 2) {
   return g;
 }
 const fridgeItem = (nameKo, sizeKo, w, d, h, cols) => ({ nameKo, fam: 'fridge', sizeKo, cat: '가전', size: { w, d, h }, variants: { color: APPL }, build: v => fridge(v, w, d, h, cols) });
-const washer = (nameKo, sizeKo, k, stack) => ({ nameKo, fam: 'washer', sizeKo, cat: '가전', size: { w: +(0.6 * k).toFixed(2), d: +(0.64 * k).toFixed(2), h: +((stack ? 1.7 : 0.85) * k).toFixed(2) }, variants: { color: APPL }, build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); drum(g, 0.01, b); if (stack) drum(g, 0.86, b); g.scale.setScalar(k); return g; } });
+const washer = (nameKo, sizeKo, k, stack) => ({ nameKo, fam: 'washer', sizeKo, cat: '가전', size: { w: +(0.6 * k).toFixed(2), d: +(0.64 * k).toFixed(2), h: +((stack ? 1.7 : 0.85) * k).toFixed(2) }, variants: { color: APPL }, build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); drum(g, 0.01, b); if (stack) drum(g, 0.85, b); g.scale.setScalar(k); return g; } });
 function styler(v) {
   const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color), { rough: 0.25 });
-  g.add(rbox(M.plastic('#c9cacc', { rough: 0.4 }), 0.445, 1.83, 0.53, 0, 0.925, -0.03, { r: 0.008 })); g.add(rbox(b, 0.445, 1.8, 0.05, 0, 0.93, 0.265, { r: 0.008 }));
+  g.add(rbox(M.plastic('#c9cacc', { rough: 0.4 }), 0.445, 1.83, 0.53, 0, 0.925, -0.03, { r: 0.008 })); g.add(rbox(M.plastic('#1d1e20'), 0.41, 0.02, 0.5, 0, 0.01, -0.03, { r: 0.002 })); g.add(rbox(b, 0.445, 1.8, 0.05, 0, 0.93, 0.265, { r: 0.008 }));
   g.add(rbox(M.glass({ tint: '#111', opacity: 0.85 }), 0.3, 0.05, 0.004, 0, 1.45, 0.292, { r: 0.002, cast: false })); return g;
 }
 function drum(g, y, body) {
-  g.add(rbox(body, 0.6, 0.84, 0.62, 0, y + 0.42, 0, { r: 0.012 }));
+  g.add(rbox(body, 0.6, 0.84, 0.62, 0, y + 0.42, 0, { r: 0.012 })); g.add(rbox(M.plastic('#1d1e20'), 0.56, 0.02, 0.58, 0, y + 0.002, 0, { r: 0.002 }));
   const ring = mesh(new THREE.TorusGeometry(0.19, 0.03, 12, 40), M.metal('gun')); ring.position.set(0, y + 0.4, 0.31); g.add(ring);
   g.add(cyl(M.glass({ tint: '#1a1f26', opacity: 0.75 }), 0.185, 0.185, 0.02, 0, y + 0.4, 0.315, { axis: 'z', seg: 40, cast: false }));
   g.add(rbox(M.plastic('#17181a', { rough: 0.3 }), 0.5, 0.06, 0.008, 0, y + 0.77, 0.312, { r: 0.003 }));
@@ -38,11 +38,11 @@ export const items = {
   washerTower: washer('세탁기·건조기 타워', '타워 21kg', 1, true), washerSingle: washer('드럼 세탁기', '단독 21kg', 1, false), washerTowerXL: washer('세탁기·건조기 타워 대용량', '타워 25kg', 1.15, true),
   airPurifier: {
     nameKo: '공기청정기', cat: '가전', size: { w: 0.32, d: 0.32, h: 0.6 }, variants: { color: APPL },
-    build(v) { const g = new THREE.Group(), b = M.plastic(pick(APPL, v.color), { rough: 0.5 }); g.add(rbox(b, 0.32, 0.58, 0.32, 0, 0.3, 0, { r: 0.05, seg: 5 })); g.add(cyl(M.plastic('#2b2c2e'), 0.12, 0.12, 0.01, 0, 0.592, 0, { seg: 32 })); for (let i = 0; i < 9; i++) g.add(rbox(M.plastic('#2b2c2e'), 0.24, 0.006, 0.003, 0, 0.1 + i * 0.03, 0.161)); return g; },
+    build(v) { const g = new THREE.Group(), b = M.plastic(pick(APPL, v.color), { rough: 0.5 }); g.add(rbox(b, 0.32, 0.59, 0.32, 0, 0.295, 0, { r: 0.05, seg: 5 })); g.add(cyl(M.plastic('#2b2c2e'), 0.12, 0.12, 0.01, 0, 0.592, 0, { seg: 32 })); for (let i = 0; i < 9; i++) g.add(rbox(M.plastic('#2b2c2e'), 0.24, 0.006, 0.003, 0, 0.1 + i * 0.03, 0.161)); return g; },
   },
   standAircon: {
     nameKo: '스탠드 에어컨', cat: '가전', size: { w: 0.36, d: 0.36, h: 1.85 }, variants: { color: APPL },
-    build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); g.add(cyl(b, 0.17, 0.18, 1.83, 0, 0.925, 0, { seg: 40 })); for (const y of [1.3, 1.55]) g.add(cyl(M.plastic('#1d1e20'), 0.085, 0.085, 0.01, 0, y, 0.172, { axis: 'z', seg: 32 })); return g; },
+    build(v) { const g = new THREE.Group(), b = M.lacquer(pick(APPL, v.color)); g.add(cyl(b, 0.17, 0.18, 1.84, 0, 0.92, 0, { seg: 40 })); for (const y of [1.3, 1.55]) g.add(cyl(M.plastic('#1d1e20'), 0.085, 0.085, 0.01, 0, y, 0.172, { axis: 'z', seg: 32 })); return g; },
   },
   microwaveCabinet: {
     nameKo: '전자레인지 수납장', cat: '주방', size: { w: 0.6, d: 0.45, h: 1.25 }, variants: { wood: WOODS },
@@ -56,7 +56,7 @@ export const items = {
     },
   },
   hanger: {
-    nameKo: '행거', cat: '수납', size: { w: 1.0, d: 0.45, h: 1.6 }, variants: { wood: WOODS },
+    nameKo: '행거', cat: '수납', size: { w: 1.04, d: 0.45, h: 1.67 }, variants: { wood: WOODS },
     build(v) {
       const g = new THREE.Group(), mt = M.metal('black'), wd = M.wood(pick(WOODS, v.wood));
       g.add(tube(mt, [[-0.48, 0, 0], [-0.48, 1.58, 0], [0.48, 1.58, 0], [0.48, 0, 0]], 0.012, { seg: 40, rseg: 8 }));

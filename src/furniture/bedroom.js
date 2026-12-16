@@ -22,20 +22,20 @@ function bed(v, mw) {
   g.add(rbox(mat, mw, 0.28, ml, 0, my + 0.14, mz, { r: 0.05, seg: 5 }));
   for (const y of [my + 0.04, my + 0.24]) g.add(rbox(M.fabric('#d9d5cc', 'linen'), mw + 0.004, 0.008, ml + 0.004, 0, y, mz, { r: 0.003 }));
   // 이불: 발치 쪽 2/3, 살짝 접어 올림 + 주름
-  const dl = ml * 0.72, dg = new THREE.BoxGeometry(mw + 0.16, 0.07, dl, 28, 2, 28), p = dg.attributes.position;
+  const dl = ml * 0.72, dg = new THREE.BoxGeometry(mw + 0.07, 0.07, dl, 28, 2, 28), p = dg.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ex = Math.abs(x) / (mw / 2 + 0.08), ez = (z + dl / 2) / dl;
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ex = Math.abs(x) / (mw / 2 + 0.035), ez = (z + dl / 2) / dl;
     let ny = y + 0.012 * Math.sin(x * 9 + z * 4) * Math.cos(z * 7 - x * 2) + 0.008 * Math.sin(z * 23 + x * 5);
     if (ex > 0.86) ny -= (ex - 0.86) * 1.6 * (1 + 0.15 * Math.sin(z * 14)); // 옆으로 흘러내림
     if (ez > 0.93) ny -= (ez - 0.93) * 3.2;
     p.setY(i, ny);
   }
   dg.computeVertexNormals(); const duvet = mesh(uvBox(dg), sheet); duvet.position.set(0, my + 0.31, mz + (ml - dl) / 2 + 0.03); g.add(duvet);
-  const fold = cushion(sheet, mw + 0.14, 0.09, 0.3, 0, my + 0.345, mz - ml / 2 + (ml - dl) + 0.13, { puff: 0.2, r: 0.04 }); g.add(fold);
+  const fold = cushion(sheet, mw + 0.06, 0.09, 0.3, 0, my + 0.345, mz - ml / 2 + (ml - dl) + 0.13, { puff: 0.2, r: 0.04 }); g.add(fold);
   // 베개
   const pw = Math.min(0.7, (mw - 0.1) / 2), pm = M.fabric('#fbfaf6', 'linen', { tile: 0.02 });
   for (const s of [-1, 1]) { const pl = cushion(pm, pw, 0.15, 0.45, s * (pw / 2 + 0.03), my + 0.345, mz - ml / 2 + 0.27, { puff: 0.75, r: 0.06 }); pl.rotation.x = 0.12; g.add(pl); }
-  const th = rbox(M.fabric(pick(FABRICS, v.throw || 'sage'), 'knit', { tile: 0.07 }), mw + 0.2, 0.03, 0.5, 0, my + 0.37, mz + ml / 2 - 0.42, { r: 0.012, seg: 3 }); g.add(th);
+  const th = rbox(M.fabric(pick(FABRICS, v.throw || 'sage'), 'knit', { tile: 0.07 }), mw + 0.076, 0.03, 0.5, 0, my + 0.37, mz + ml / 2 - 0.42, { r: 0.012, seg: 3 }); g.add(th);
   return g;
 }
 function nightstand(v) {
@@ -71,7 +71,7 @@ export const items = {
     build(v) { const g = drawers(v, 0.8, 0.75, 1, 2), mt = M.metal('brass'); const mr = cyl(M.mirror(), 0.26, 0.26, 0.008, 0, 1.06, -0.19, { axis: 'z', seg: 48 }); g.add(mr); const rim = mesh(new THREE.TorusGeometry(0.262, 0.008, 8, 48), mt); rim.position.set(0, 1.06, -0.19); g.add(rim); g.add(cyl(mt, 0.008, 0.008, 0.1, 0, 0.79, -0.19, { seg: 8 })); return g; },
   },
   floorMirror: {
-    nameKo: '전신거울', cat: '침실', size: { w: 0.5, d: 0.36, h: 1.65 }, variants: { wood: WOODS },
+    nameKo: '전신거울', cat: '침실', size: { w: 0.5, d: 0.3, h: 1.65 }, variants: { wood: WOODS },
     build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), o = new THREE.Group(); o.add(rbox(wd, 0.5, 1.65, 0.025, 0, 0.825, 0, { r: 0.008 })); const mr = mesh(new THREE.PlaneGeometry(0.44, 1.59), M.mirror(), { cast: false }); mr.position.set(0, 0.825, 0.0135); o.add(mr); o.rotation.x = -0.14; o.position.z = 0.1; g.add(o); return g; },
   },
 };

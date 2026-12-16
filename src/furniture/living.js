@@ -69,7 +69,6 @@ const tvConsoleItem = W => ({
       g.add(rbox(wd, w, 0.32, d, 0, 0.29, 0, { r: 0.006 }));
       for (let i = 0; i < 3; i++) g.add(rbox(wd, w / 3 - 0.008, 0.29, 0.016, -w / 3 + i * w / 3, 0.29, d / 2 + 0.006, { r: 0.004 }));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(M.metal('black'), 0.012, 0.01, 0.13, sx * (w / 2 - 0.08), 0.065, sz * (d / 2 - 0.06), { seg: 10 }));
-      const bk = ['#8a9a8e', '#c9b99a', '#6f7f96', '#d7cdbd']; bk.forEach((c, i) => g.add(rbox(M.paint(c, { grain: 0 }), 0.2 - i * 0.012, 0.028, 0.14, -w / 2 + 0.22, 0.464 + i * 0.029, 0, { r: 0.003 })));
       return g;
   },
 });
@@ -90,14 +89,14 @@ const tvItem = inch => { const sw = inch * 0.0254 * 0.8716, sh = inch * 0.0254 *
   },
 }; };
 export const items = {
-  sofa3: { nameKo: '3인 패브릭 소파', fam: 'sofa', sizeKo: '3인', cat: '거실', size: { w: 2.1, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.1, v, 3) },
-  sofa4: { nameKo: '4인 패브릭 소파', fam: 'sofa', sizeKo: '4인', cat: '거실', size: { w: 2.6, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.6, v, 4) },
-  sofa2: { nameKo: '2인 소파', fam: 'sofa', sizeKo: '2인', cat: '거실', size: { w: 1.6, d: 0.92, h: 0.8 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(1.6, v, 2) },
+  sofa2: { nameKo: '2인 소파', fam: 'sofa', sizeKo: '2인', cat: '거실', size: { w: 1.6, d: 0.92, h: 0.92 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(1.6, v, 2) },
+  sofa3: { nameKo: '3인 패브릭 소파', fam: 'sofa', sizeKo: '3인', cat: '거실', size: { w: 2.1, d: 0.92, h: 0.92 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.1, v, 3) },
+  sofa4: { nameKo: '4인 패브릭 소파', fam: 'sofa', sizeKo: '4인', cat: '거실', size: { w: 2.6, d: 0.92, h: 0.92 }, variants: { fabric: FABRICS, wood: WOODS }, build: v => sofa(2.6, v, 4) },
   armchair: {
     nameKo: '1인 암체어', cat: '거실', size: { w: 0.78, d: 0.8, h: 0.78 }, variants: { fabric: FABRICS, wood: WOODS },
     build(v) {
       const g = new THREE.Group(), f = M.fabric(pick(FABRICS, v.fabric), 'boucle', { tile: 0.12 }), wd = M.wood(pick(WOODS, v.wood));
-      g.add(cushion(f, 0.62, 0.16, 0.6, 0, 0.36, 0.04, { puff: 0.3, r: 0.06 }));
+      g.add(cushion(f, 0.68, 0.16, 0.6, 0, 0.35, 0.04, { puff: 0.3, r: 0.06 }));
       const b = cushion(f, 0.62, 0.46, 0.16, 0, 0.58, -0.28, { puff: 0.3, r: 0.07 }); b.rotation.x = -0.22; g.add(b);
       for (const s of [-1, 1]) { g.add(rbox(wd, 0.04, 0.03, 0.72, s * 0.36, 0.52, 0, { r: 0.012 })); for (const z of [-0.32, 0.32]) g.add(rbox(wd, 0.04, 0.52, 0.04, s * 0.36, 0.26, z, { r: 0.012 })); g.add(rbox(wd, 0.03, 0.04, 0.62, s * 0.36, 0.26, 0, { r: 0.01 })); }
       g.add(rbox(wd, 0.7, 0.04, 0.03, 0, 0.26, 0.3, { r: 0.01 })); g.add(rbox(wd, 0.7, 0.04, 0.03, 0, 0.26, -0.3, { r: 0.01 })); return g;
@@ -122,7 +121,7 @@ export const items = {
       g.userData.lamp = { y: 1.4, color: '#ffd7a1', intensity: 1.6, distance: 5 }; return g;
     },
   },
-  plant: { nameKo: '화분(스투키)', cat: '소품', size: { w: 0.36, d: 0.36, h: 0.95 }, variants: { pot: [{ id: 'white', nameKo: '화이트', color: '#fff' }, { id: 'terra', nameKo: '테라코타', color: '#b7735a' }] }, build: v => plantPot(v, 0.95) },
+  plant: { nameKo: '화분(스투키)', cat: '소품', size: { w: 0.4, d: 0.4, h: 0.9 }, variants: { pot: [{ id: 'white', nameKo: '화이트', color: '#fff' }, { id: 'terra', nameKo: '테라코타', color: '#b7735a' }] }, build: v => { const g = plantPot(v, 0.95); g.scale.setScalar(0.78); const o = new THREE.Group(); o.add(g); g.position.set(0.011, 0, -0.03); return o; } },
   bookshelf: {
     nameKo: '책장', cat: '거실', size: { w: 0.8, d: 0.3, h: 1.8 }, variants: { wood: WOODS },
     build(v) {
