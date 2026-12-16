@@ -36,6 +36,11 @@ await page.click('#aDel'); ok('삭제', (await st()).length === 14);
 const saved = await st(); await open(); const re = await st(); ok('새로 고침 뒤 배치 유지', JSON.stringify(saved) === JSON.stringify(re), `${re.length}개`);
 // 둘러보기: 벽 충돌, 문 여닫기
 await page.click('[data-mode="walk"]'); await page.waitForTimeout(900);
+const cw = await browser.newContext(); const pw = await cw.newPage(); await pw.goto('http://127.0.0.1:4174/'); await pw.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+ok('거실에서 현관·복도·욕실까지 걸어서 도달', await pw.evaluate(() => { const a = window.__app, S = 10, seen = new Set(['43,30']), q = [[43, 30]];
+  while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (nx < 0 || ny < 0 || nx >= 64 || ny >= 88 || seen.has(k) || a.blocked(nx * S + 5, ny * S + 5)) continue; seen.add(k); q.push([nx, ny]); } }
+  return ['19,82', '19,65', '5,75', '10,50', '45,65'].every(k => seen.has(k)); }));
+await cw.close();
 const w = await page.evaluate(async () => { const a = window.__app; Object.assign(a.walk, { x: 480, y: 480, yaw: -Math.PI / 2 }); const e = k => window.dispatchEvent(new KeyboardEvent(k, { code: 'KeyW' })); e('keydown'); await new Promise(r => setTimeout(r, 4000)); e('keyup'); return { x: a.walk.x, y: a.walk.y, blocked: a.blocked(a.walk.x, a.walk.y) }; });
 ok('동쪽 벽에서 멈춤', w.x > 500 && w.x <= 612 && !w.blocked, `x=${w.x.toFixed(0)} (벽 안쪽 면 632)`);
 ok('화면 오류 없음', errs.length === 0, errs.join(' | '));
