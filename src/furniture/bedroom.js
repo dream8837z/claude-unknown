@@ -21,21 +21,33 @@ function bed(v, mw) {
   const mz = z0 + hbT + 0.01 + ml / 2, my = 0.36;
   g.add(rbox(mat, mw, 0.28, ml, 0, my + 0.14, mz, { r: 0.05, seg: 5 }));
   for (const y of [my + 0.04, my + 0.24]) g.add(rbox(M.fabric('#d9d5cc', 'linen'), mw + 0.004, 0.008, ml + 0.004, 0, y, mz, { r: 0.003 }));
-  // 이불: 발치 쪽 2/3, 살짝 접어 올림 + 주름
-  const dl = ml * 0.72, dg = new THREE.BoxGeometry(mw + 0.07, 0.07, dl, 28, 2, 28), p = dg.attributes.position;
+  // 이불: 속이 찬 두께 + 굵은 주름·잔주름, 가장자리는 둥글게 흘러내린다
+  const dl = ml * 0.7, dw = mw + 0.07, top = my + 0.31, dz = mz + (ml - dl) / 2 + 0.03;
+  const wr = (x, z) => 0.016 * Math.sin(x * 5.1 + z * 2.3) * Math.cos(z * 3.7 - x * 1.3) + 0.009 * Math.sin(x * 11 - z * 7 + 1.7) + 0.006 * Math.sin(z * 19 + x * 4) * Math.sin(x * 15 - z * 3) + 0.004 * Math.sin(x * 31 + z * 27);
+  const dg = new THREE.BoxGeometry(dw, 0.085, dl, 64, 3, 64), p = dg.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ex = Math.abs(x) / (mw / 2 + 0.035), ez = (z + dl / 2) / dl;
-    let ny = y + 0.012 * Math.sin(x * 9 + z * 4) * Math.cos(z * 7 - x * 2) + 0.008 * Math.sin(z * 23 + x * 5);
-    if (ex > 0.86) ny -= (ex - 0.86) * 1.6 * (1 + 0.15 * Math.sin(z * 14)); // 옆으로 흘러내림
-    if (ez > 0.93) ny -= (ez - 0.93) * 3.2;
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ex = Math.abs(x) / (dw / 2), ez = (z + dl / 2) / dl, upper = (y + 0.0425) / 0.085;
+    let ny = y + wr(x, z) * (0.35 + 0.65 * upper) + 0.018 * (1 - Math.pow(ex, 4)) * upper;
+    if (ex > 0.82) ny -= Math.pow((ex - 0.82) / 0.18, 2) * 0.1 * (1 + 0.2 * Math.sin(z * 13));   // 옆으로 흘러내림
+    if (ez > 0.9) ny -= Math.pow((ez - 0.9) / 0.1, 2) * 0.11 * (1 + 0.2 * Math.sin(x * 9));      // 발치
+    if (ez < 0.06) ny += (0.06 - ez) * 0.5 * upper;                                             // 접어 올린 끝이 도톰하다
     p.setY(i, ny);
   }
-  dg.computeVertexNormals(); const duvet = mesh(uvBox(dg), sheet); duvet.position.set(0, my + 0.31, mz + (ml - dl) / 2 + 0.03); g.add(duvet);
-  const fold = cushion(sheet, mw + 0.06, 0.09, 0.3, 0, my + 0.345, mz - ml / 2 + (ml - dl) + 0.13, { puff: 0.2, r: 0.04 }); g.add(fold);
-  // 베개
-  const pw = Math.min(0.7, (mw - 0.1) / 2), pm = M.fabric('#fbfaf6', 'linen', { tile: 0.02 });
-  for (const s of [-1, 1]) { const pl = cushion(pm, pw, 0.15, 0.45, s * (pw / 2 + 0.03), my + 0.345, mz - ml / 2 + 0.27, { puff: 0.75, r: 0.06 }); pl.rotation.x = 0.12; g.add(pl); }
-  const th = rbox(M.fabric(pick(FABRICS, v.throw || 'sage'), 'knit', { tile: 0.07 }), mw + 0.076, 0.03, 0.5, 0, my + 0.37, mz + ml / 2 - 0.42, { r: 0.012, seg: 3 }); g.add(th);
+  dg.computeVertexNormals(); const duvet = mesh(uvBox(dg), sheet); duvet.position.set(0, top, dz); g.add(duvet);
+  // 접어 넘긴 단(속 시트 색이 보인다)
+  const cuffG = new THREE.BoxGeometry(dw - 0.01, 0.06, 0.34, 48, 2, 10), cp = cuffG.attributes.position;
+  for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), z = cp.getZ(i), ex = Math.abs(x) / (dw / 2); let ny = cp.getY(i) + wr(x * 1.3, z + 2) * 0.7 + 0.02 * Math.cos(z / 0.34 * Math.PI); if (ex > 0.85) ny -= Math.pow((ex - 0.85) / 0.15, 2) * 0.07; cp.setY(i, ny); }
+  cuffG.computeVertexNormals(); const cuff = mesh(uvBox(cuffG), M.fabric('#fbfaf6', 'linen', { tile: 0.02 })); cuff.position.set(0, top + 0.045, dz - dl / 2 + 0.15); g.add(cuff);
+  // 베개: 뒤에 세운 큰 베개 2 + 앞에 눕힌 베개 2
+  const pw = Math.min(0.7, (mw - 0.1) / 2), pm = M.fabric('#fbfaf6', 'linen', { tile: 0.02 }), sham = M.fabric(pick(BEDDING, v.bedding), 'linen', { tile: 0.02 });
+  for (const s of [-1, 1]) {
+    const back = cushion(sham, pw, 0.16, 0.5, 0, 0, 0, { puff: 0.7, r: 0.06 }); back.rotation.x = -1.05; back.position.set(s * (pw / 2 + 0.03), my + 0.5, mz - ml / 2 + 0.14); g.add(back);
+    const pl = cushion(pm, pw - 0.04, 0.15, 0.42, 0, 0, 0, { puff: 0.8, r: 0.06 }); pl.rotation.x = -0.18; pl.rotation.y = s * 0.05; pl.position.set(s * (pw / 2 + 0.03), my + 0.36, mz - ml / 2 + 0.42); g.add(pl);
+  }
+  // 발치 담요: 이불 주름을 따라 얹히고 양옆으로 늘어진다
+  const tg = new THREE.BoxGeometry(dw + 0.006, 0.022, 0.52, 56, 1, 14), tp = tg.attributes.position, tz = ml / 2 - 0.46 - (dz - mz);
+  for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), z = tp.getZ(i), ex = Math.abs(x) / (dw / 2); let ny = tp.getY(i) + wr(x, z + tz) + 0.018 * (1 - Math.pow(ex, 4)) + 0.004 * Math.sin(x * 40 + z * 9); if (ex > 0.82) ny -= Math.pow((ex - 0.82) / 0.18, 2) * 0.1 * (1 + 0.2 * Math.sin((z + tz) * 13)); tp.setY(i, ny); }
+  tg.computeVertexNormals(); const th = mesh(uvBox(tg), M.fabric(pick(FABRICS, v.throw || 'sage'), 'knit', { tile: 0.07 })); th.position.set(0, top + 0.058, dz + tz); g.add(th);
   return g;
 }
 function nightstand(v) {

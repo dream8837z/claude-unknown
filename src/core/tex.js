@@ -75,6 +75,10 @@ export function woodPlanks({ color = '#c9a574', size = 1024, rows = 8, plankLen 
     if (gap) { ctx.fillStyle = 'rgba(40,24,10,0.5)'; ctx.fillRect(0, r * rh, size, 1.5); hx.fillStyle = '#303030'; hx.fillRect(0, r * rh - 1, size, 2.5); }
   }
   speckle(hx, size, size, size * 6, 2, 0.05, rand);
+  for (let i = 0; i < size * 14; i++) { // 나무 기공: 결을 따라 짧고 가는 홈
+    const px = rand() * size, py = rand() * size, l = 4 + rand() * 18, a = 0.05 + rand() * 0.1;
+    ctx.fillStyle = `rgba(70,42,18,${a})`; ctx.fillRect(px, py, l, 0.8); hx.fillStyle = `rgba(40,40,40,${a * 2})`; hx.fillRect(px, py, l, 1);
+  }
   const rc = canvas(size, size), rx = rc.getContext('2d');
   rx.drawImage(c, 0, 0); rx.globalCompositeOperation = 'saturation'; rx.fillStyle = '#808080'; rx.fillRect(0, 0, size, size);
   return { map: toTex(c, { srgb: true }), normalMap: toTex(heightToNormal(hc, 1.6)), roughnessMap: toTex(rc) };

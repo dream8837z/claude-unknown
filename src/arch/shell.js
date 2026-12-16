@@ -109,6 +109,16 @@ export function buildShell() {
   // 걸레받이
   const skirt = M.lacquer('#e2e0db', { rough: 0.5 });
   for (const w of PLAN.walls) { const r = [Math.max(w[0], -1) - 0.8, Math.max(w[1], -1) - 0.8, Math.min(w[2], 633) + 0.8, Math.min(w[3], 873) + 0.8]; if (r[2] > r[0] && r[3] > r[1]) base.add(slab(skirt, r, 0, 7, { cast: false })); }
+  // 천장 몰딩(2단): 벽과 천장이 만나는 선을 정리한다
+  const crown = M.lacquer('#f1efea', { rough: 0.55 });
+  for (const w of PLAN.walls) for (const [out, z0, z1] of [[1.6, 234.5, 240], [0.7, 231, 234.5]]) { const r = [Math.max(w[0], -1) - out, Math.max(w[1], -1) - out, Math.min(w[2], 633) + out, Math.min(w[3], 873) + out]; if (r[2] > r[0] && r[3] > r[1]) tall.add(slab(crown, r, z0, z1, { cast: false })); }
+  // 창대(창 아래 선반)와 콘센트·스위치 판
+  for (const w of PLAN.windows) tall.add(slab(M.stone('#eeece6'), [w.x0 - 4, 0, w.x1 + 4, 7], 0, 3, { cast: false }));
+  const plate = M.plastic('#f6f5f1', { rough: 0.35 }), hole = M.plastic('#2a2b2d');
+  for (const [x, y, ax] of [[631.2, 150, 'x'], [631.2, 300, 'x'], [631.2, 480, 'x'], [0.8, 60, 'x'], [291.2, 60, 'x'], [303.8, 60, 'x'], [303.8, 250, 'x'], [200, 0.8, 'y']]) {
+    const r = ax === 'x' ? [x - 0.5, y - 6, x + 0.5, y + 6] : [x - 6, y - 0.5, x + 6, y + 0.5]; base.add(slab(plate, r, 26, 34, { cast: false, r: 0.003 }));
+    for (const d of [-2.6, 2.6]) base.add(slab(hole, ax === 'x' ? [x - 0.62, y + d - 1.5, x + 0.62, y + d + 1.5] : [x + d - 1.5, y - 0.62, x + d + 1.5, y + 0.62], 28.5, 31.5, { cast: false, r: 0.012 }));
+  }
   // 욕실 벽 타일 마감(안쪽 면)
   const wt = M.tile('#d9d7d2', { size: 0.45, rough: 0.3, offset: true });
   for (const r of [[0, 453, 0.8, 805], [0, 453, 144, 453.8], [0, 804.2, 144, 805], [143.2, 707, 144, 805], [143.2, 453, 144, 600], [0, 566, 77, 566.8], [0, 556.2, 77, 557], [0, 712, 75, 712.8], [0, 701.2, 75, 702]]) tall.add(slab(wt, r, 0, 239, { cast: false }));

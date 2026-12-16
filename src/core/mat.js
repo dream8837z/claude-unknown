@@ -13,9 +13,9 @@ export const M = {
   /** 마루 바닥: 타일 1장 = 1.2 m */
   floorWood(color = '#c8a678') {
     return memo('floorWood' + color, () => {
-      const t = tex('planks' + color, () => T.woodPlanks({ color }));
-      const s = 1 / 1.2;
-      return new THREE.MeshStandardMaterial({ map: cloneTex(t.map, s, s), normalMap: cloneTex(t.normalMap, s, s), roughnessMap: cloneTex(t.roughnessMap, s, s), roughness: 0.62, normalScale: new THREE.Vector2(0.5, 0.5) });
+      const t = tex('planks' + color, () => T.woodPlanks({ color, size: 2048, rows: 14, plankLen: [0.45, 0.75] }));
+      const s = 1 / 1.75; // 한 장 1.75 m → 널 폭 12.5 cm
+      return new THREE.MeshStandardMaterial({ map: cloneTex(t.map, s, s), normalMap: cloneTex(t.normalMap, s, s), roughnessMap: cloneTex(t.roughnessMap, s, s), roughness: 0.7, normalScale: new THREE.Vector2(0.55, 0.55) });
     });
   },
   wood(color = '#b98a56', { rough = 0.5, tile = 0.8 } = {}) {
