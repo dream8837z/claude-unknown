@@ -1,0 +1,76 @@
+// 침실 가구. 침대는 머리판이 -Z(뒤), 발치가 +Z(앞).
+import * as THREE from 'three';
+import { M } from '../core/mat.js';
+import { rbox, cyl, cushion, mesh, lathe, sphere, uvBox } from '../core/geo.js';
+import { FABRICS, WOODS } from './living.js';
+const pick = (l, id) => (l.find(o => o.id === id) || l[0]).color;
+const BEDDING = [{ id: 'white', nameKo: '화이트', color: '#f4f1ea' }, { id: 'sand', nameKo: '샌드', color: '#d9cdb8' }, { id: 'sage', nameKo: '세이지', color: '#b4bda7' }, { id: 'blue', nameKo: '더스티블루', color: '#a9b6c6' }, { id: 'grey', nameKo: '그레이', color: '#b9b9b8' }];
+
+/** 포켓스프링 매트리스 + 패브릭 헤드보드 저상형 프레임 (매트리스 mw×2.0) */
+function bed(v, mw) {
+  const g = new THREE.Group(), ml = 2.0, fw = mw + 0.08, hbT = 0.1, L = ml + 0.06 + hbT, z0 = -L / 2;
+  const up = M.fabric(pick(FABRICS, v.fabric || 'oat'), 'boucle', { tile: 0.1 }), mat = M.fabric('#f3f1ec', 'knit', { tile: 0.05 }), sheet = M.fabric(pick(BEDDING, v.bedding), 'linen', { tile: 0.02 }), wd = M.wood(pick(WOODS, v.wood || 'oak'));
+  // 헤드보드(세로 채널 터프팅)
+  const n = Math.round(fw / 0.2), cw = fw / n;
+  for (let i = 0; i < n; i++) g.add(rbox(up, cw - 0.004, 0.95, hbT, -fw / 2 + cw * (i + 0.5), 0.14 + 0.475, z0 + hbT / 2, { r: 0.035, seg: 4 }));
+  // 프레임
+  const fz = z0 + hbT + (ml + 0.06) / 2;
+  g.add(rbox(up, fw, 0.22, ml + 0.06, 0, 0.14 + 0.11, fz, { r: 0.03, seg: 3 }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(rbox(wd, 0.06, 0.14, 0.06, sx * (fw / 2 - 0.08), 0.07, fz + sz * (ml / 2 - 0.08), { r: 0.01 }));
+  // 매트리스(테이프 엣지)
+  const mz = z0 + hbT + 0.01 + ml / 2, my = 0.36;
+  g.add(rbox(mat, mw, 0.28, ml, 0, my + 0.14, mz, { r: 0.05, seg: 5 }));
+  for (const y of [my + 0.04, my + 0.24]) g.add(rbox(M.fabric('#d9d5cc', 'linen'), mw + 0.004, 0.008, ml + 0.004, 0, y, mz, { r: 0.003 }));
+  // 이불: 발치 쪽 2/3, 살짝 접어 올림 + 주름
+  const dl = ml * 0.72, dg = new THREE.BoxGeometry(mw + 0.16, 0.07, dl, 28, 2, 28), p = dg.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ex = Math.abs(x) / (mw / 2 + 0.08), ez = (z + dl / 2) / dl;
+    let ny = y + 0.012 * Math.sin(x * 9 + z * 4) * Math.cos(z * 7 - x * 2) + 0.008 * Math.sin(z * 23 + x * 5);
+    if (ex > 0.86) ny -= (ex - 0.86) * 1.6 * (1 + 0.15 * Math.sin(z * 14)); // 옆으로 흘러내림
+    if (ez > 0.93) ny -= (ez - 0.93) * 3.2;
+    p.setY(i, ny);
+  }
+  dg.computeVertexNormals(); const duvet = mesh(uvBox(dg), sheet); duvet.position.set(0, my + 0.31, mz + (ml - dl) / 2 + 0.03); g.add(duvet);
+  const fold = cushion(sheet, mw + 0.14, 0.09, 0.3, 0, my + 0.345, mz - ml / 2 + (ml - dl) + 0.13, { puff: 0.2, r: 0.04 }); g.add(fold);
+  // 베개
+  const pw = Math.min(0.7, (mw - 0.1) / 2), pm = M.fabric('#fbfaf6', 'linen', { tile: 0.02 });
+  for (const s of [-1, 1]) { const pl = cushion(pm, pw, 0.15, 0.45, s * (pw / 2 + 0.03), my + 0.345, mz - ml / 2 + 0.27, { puff: 0.75, r: 0.06 }); pl.rotation.x = 0.12; g.add(pl); }
+  const th = rbox(M.fabric(pick(FABRICS, v.throw || 'sage'), 'knit', { tile: 0.07 }), mw + 0.2, 0.03, 0.5, 0, my + 0.37, mz + ml / 2 - 0.42, { r: 0.012, seg: 3 }); g.add(th);
+  return g;
+}
+function nightstand(v) {
+  const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), w = 0.45, d = 0.4;
+  g.add(rbox(wd, w, 0.36, d, 0, 0.14 + 0.18, 0, { r: 0.008 }));
+  for (const y of [0.235, 0.405]) { g.add(rbox(wd, w - 0.012, 0.155, 0.014, 0, y, d / 2 + 0.005, { r: 0.004 })); g.add(cyl(M.metal('brass'), 0.009, 0.009, 0.02, 0, y, d / 2 + 0.02, { axis: 'z', seg: 12 })); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(wd, 0.016, 0.011, 0.14, sx * (w / 2 - 0.05), 0.07, sz * (d / 2 - 0.05), { seg: 10 }));
+  // 무드등
+  g.add(lathe(M.ceramic('#e6dccb'), [[0.001, 0], [0.05, 0], [0.06, 0.05], [0.03, 0.13], [0.012, 0.16], [0.001, 0.16]], -0.08, 0.5, -0.04));
+  const sh = mesh(new THREE.CylinderGeometry(0.07, 0.095, 0.13, 32, 1, true), new THREE.MeshStandardMaterial({ color: '#f5ecda', emissive: '#ffd9a0', emissiveIntensity: 0.3, roughness: 0.9, side: THREE.DoubleSide })); sh.position.set(-0.08, 0.73, -0.04); g.add(sh);
+  g.userData.lamp = { x: -0.08, y: 0.72, z: -0.04, color: '#ffd2a0', intensity: 0.8, distance: 3 };
+  g.add(rbox(M.paint('#8a9a8e', { grain: 0 }), 0.14, 0.02, 0.2, 0.1, 0.51, 0.04, { r: 0.003 }));
+  return g;
+}
+function drawers(v, w, h, rows, cols = 1) {
+  const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), d = 0.45, legH = 0.1, bh = h - legH;
+  g.add(rbox(wd, w, bh, d, 0, legH + bh / 2, 0, { r: 0.008 }));
+  const fh = (bh - 0.02) / rows, fw = (w - 0.012) / cols;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = -w / 2 + 0.006 + fw * (c + 0.5), y = legH + 0.01 + fh * (r + 0.5); g.add(rbox(wd, fw - 0.006, fh - 0.006, 0.014, x, y, d / 2 + 0.005, { r: 0.004 })); g.add(rbox(M.metal('brass'), 0.1, 0.008, 0.012, x, y + fh * 0.22, d / 2 + 0.018, { r: 0.003 })); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(wd, 0.018, 0.012, legH, sx * (w / 2 - 0.06), legH / 2, sz * (d / 2 - 0.06), { seg: 10 }));
+  return g;
+}
+const bedItem = (nameKo, mw) => ({ nameKo, cat: '침실', size: { w: mw + 0.08, d: 2.16, h: 1.09 }, variants: { fabric: FABRICS, bedding: BEDDING, wood: WOODS }, build: v => bed(v, mw) });
+export const items = {
+  bedLK: bedItem('포켓스프링 침대 라지킹 180', 1.8),
+  bedK: bedItem('포켓스프링 침대 킹 160', 1.6),
+  bedQ: bedItem('포켓스프링 침대 퀸 150', 1.5),
+  nightstand: { nameKo: '침실 협탁(무드등)', cat: '침실', size: { w: 0.45, d: 0.4, h: 0.8 }, variants: { wood: WOODS }, build: nightstand },
+  dresser: { nameKo: '서랍장', cat: '침실', size: { w: 0.9, d: 0.45, h: 0.85 }, variants: { wood: WOODS }, build: v => drawers(v, 0.9, 0.85, 4) },
+  vanity: {
+    nameKo: '화장대', cat: '침실', size: { w: 0.8, d: 0.45, h: 1.35 }, variants: { wood: WOODS },
+    build(v) { const g = drawers(v, 0.8, 0.75, 1, 2), mt = M.metal('brass'); const mr = cyl(M.mirror(), 0.26, 0.26, 0.008, 0, 1.06, -0.19, { axis: 'z', seg: 48 }); g.add(mr); const rim = mesh(new THREE.TorusGeometry(0.262, 0.008, 8, 48), mt); rim.position.set(0, 1.06, -0.19); g.add(rim); g.add(cyl(mt, 0.008, 0.008, 0.1, 0, 0.79, -0.19, { seg: 8 })); return g; },
+  },
+  floorMirror: {
+    nameKo: '전신거울', cat: '침실', size: { w: 0.5, d: 0.36, h: 1.65 }, variants: { wood: WOODS },
+    build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), o = new THREE.Group(); o.add(rbox(wd, 0.5, 1.65, 0.025, 0, 0.825, 0, { r: 0.008 })); const mr = mesh(new THREE.PlaneGeometry(0.44, 1.59), M.mirror(), { cast: false }); mr.position.set(0, 0.825, 0.0135); o.add(mr); o.rotation.x = -0.14; o.position.z = 0.1; g.add(o); return g; },
+  },
+};

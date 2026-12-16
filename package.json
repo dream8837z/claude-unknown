@@ -1,0 +1,19 @@
+{
+  "name": "newlywed-home-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "신혼집 꾸미기 — 평면도 기반 실사풍 3D 웹 VR (Three.js)",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "shots": "node tools/shots.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  }
+}

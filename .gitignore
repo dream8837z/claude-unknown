@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+shots/
+*.local
+.DS_Store
+# 원본 평면도 이미지와 외부에서 받은 묶음은 저장소에 올리지 않는다
+docs/floorplan-source.png
+*.zip
