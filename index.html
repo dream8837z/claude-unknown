@@ -60,6 +60,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 #selname{font-weight:700;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #selsize{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #selbar.bad #selsize{color:var(--danger);font-weight:600}
+#selz{display:flex;gap:6px;align-items:center;font-size:13px}
+#selz[hidden]{display:none}
+#zlab{font-weight:600}#zval{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#selz button{min-width:var(--tap);min-height:40px;padding:0 10px;border-radius:var(--r-s);background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:13px;white-space:nowrap}
+#selz button:disabled{opacity:.4}#selz svg{width:17px;height:17px}
 #selacts{display:flex;gap:6px;flex-wrap:wrap}
 #selacts button{flex:1 1 0;min-width:0;padding:0 2px;overflow:hidden;min-height:var(--tap);border-radius:var(--r-s);background:var(--chip);display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;white-space:nowrap}
 #selacts button:active{background:var(--line)}
@@ -198,6 +203,7 @@ body.edit.sel #joy{display:none}
   <div id="selhead"><span id="selname"></span><span id="selsize"></span></div>
   <div id="selsizes" hidden></div>
   <div id="selvars"></div>
+  <div id="selz"><span id="zlab">높이</span><span id="zval"></span><button id="aDown" aria-label="5cm 내리기"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button id="aUp" aria-label="5cm 올리기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button id="aZ0">기본 높이</button></div>
   <div id="selacts">
     <button id="aRot"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>90°</button>
     <button id="aRot15"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 8 8M20 6.5V12h-5.5"/></svg>15°</button>

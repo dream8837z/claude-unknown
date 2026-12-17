@@ -126,6 +126,20 @@ ok('침대를 시몬스 LK 170×207.5로 교체', await R(() => { const a = wind
   ok('새로 고침 뒤에도 안 2를 불러와 13개로 복원', n15 === 15 && await pd.evaluate(() => window.__app.S.items.length === 13 && document.querySelector('#share').hidden));
   await pd.click('#bMore'); await pd.click('#bShare'); await pd.click('#slots .slot:nth-child(2) button:nth-of-type(1)'); const armed = await pd.evaluate(() => document.querySelector('#slots .slot:nth-child(2) button').classList.contains('arm'));
   ok('덮어쓰기는 한 번 더 눌러야 실행', armed); ok('치수·저장 화면 오류 없음', de.length === 0, de.join(' | ')); await cd.close(); }
+{ const cz = await browser.newContext({ viewport: { width: 390, height: 844 } }); const pz = await cz.newPage(); const ze = []; pz.on('pageerror', e => ze.push(e.message)); await pz.goto('http://127.0.0.1:4174/'); await pz.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+  const z = await pz.evaluate(() => { const a = window.__app, o = {}; a.setEdit(true, true);
+    a.addFromCatalog('wallClock'); const ck = a.S.items.at(-1); o.ck0 = ck.h; a.liftSel(5); a.liftSel(5); o.ck1 = ck.h; o.ckY = +ck.obj.position.y.toFixed(2);
+    for (let i = 0; i < 60; i++) a.liftSel(5); o.ckTop = ck.h + 34 <= 230; for (let i = 0; i < 80; i++) a.liftSel(-5); o.ckFloor = ck.h === 0; a.liftSel(0); o.ckBack = ck.h === 160 && !ck.z;
+    const tv = a.S.items.find(i => a.CATALOG[i.type].mount); a.setSel(tv); a.liftSel(5); o.tv = tv.h === 50 && tv.z === 5;
+    const chair = a.S.items.find(i => i.type === 'officeChair'); a.setSel(chair); a.liftSel(5); o.chair = chair.h === 5 && a.isFree(chair);
+    const rug = a.S.items.find(i => i.type === 'rug'); a.setSel(rug); a.liftSel(5); o.rug = !rug.h && !rug.z;
+    const code = a.shareCode(); a.applyShare(code); o.keep = a.S.items.find(i => i.type === 'officeChair').h === 5 && a.S.items.find(i => a.CATALOG[i.type].mount).h === 50;
+    a.setSel(a.S.items.find(i => i.type === 'officeChair')); return o; });
+  ok('벽시계를 위로 10cm 올림(160→170)', z.ck0 === 160 && z.ck1 === 170 && z.ckY === 1.7, JSON.stringify(z)); ok('천장·바닥에서 멈추고 기본 높이로 되돌림', z.ckTop && z.ckFloor && z.ckBack);
+  ok('거실장 위 TV·바닥 의자도 올라가고 러그는 그대로', z.tv && z.chair && z.rug); ok('올린 높이가 공유 코드로 유지됨', z.keep);
+  await pz.waitForTimeout(400); const zu = await pz.evaluate(() => { const r = document.querySelector('#selbar').getBoundingClientRect(), s = document.querySelector('#sheet').getBoundingClientRect(); return { txt: document.querySelector('#zval').textContent, fit: r.top > 60 && r.bottom <= s.top + 1, sw: document.documentElement.scrollWidth, ov: [...document.querySelectorAll('#selz button')].every(b => b.scrollWidth <= b.clientWidth) }; });
+  await pz.click('#aUp'); ok('높이 줄 표시·단추 동작·화면 안', zu.txt.includes('바닥에서 5 cm') && zu.fit && zu.sw <= 390 && zu.ov && await pz.evaluate(() => window.__app.S.sel.h === 10), JSON.stringify(zu));
+  await pz.screenshot({ path: '/tmp/claude-0/s/881853721817/scratchpad/cor/lift.jpg', quality: 85 }); ok('높이 조절 화면 오류 없음', ze.length === 0, ze.join(' | ')); await cz.close(); }
 ok('화면 오류 없음(추가 기능)', errs.length === 0, errs.join(' | '));
 await browser.close(); server.httpServer?.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(results.every(Boolean) ? 0 : 1);

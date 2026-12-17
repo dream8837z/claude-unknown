@@ -139,7 +139,7 @@ function buildItem(it) {
 function placeItem(it) { const def = CATALOG[it.type]; it.obj.position.set(it.x / 100, (it.h || 0) / 100 + (def.wall && !it.h ? def.wall : 0), -it.y / 100); it.obj.rotation.y = rad(it.rot); }
 function addItem(d, select = false) {
   if (!CATALOG[d.type]) return null;
-  const it = { type: d.type, x: d.x, y: d.y, rot: d.rot || 0, h: d.h || 0, v: { ...(d.v || {}) } }; if (d.wm && CATALOG[d.type].mount) it.wm = 1; S.items.push(it); buildItem(it); if (select) setSel(it); return it;
+  const it = { type: d.type, x: d.x, y: d.y, rot: d.rot || 0, h: d.h || 0, v: { ...(d.v || {}) } }; if (d.wm && CATALOG[d.type].mount) it.wm = 1; if (Number.isFinite(d.z) && d.z) it.z = clamp(Math.round(d.z), -240, 240); S.items.push(it); buildItem(it); if (select) setSel(it); return it;
 }
 function removeItem(it) { itemsRoot.remove(it.obj); S.items.splice(S.items.indexOf(it), 1); if (S.sel === it) setSel(null); }
 const overlap = (a, b, pad = 0) => a[0] < b[2] - pad && a[2] > b[0] + pad && a[1] < b[3] - pad && a[3] > b[1] + pad;
@@ -160,9 +160,21 @@ const mountH = def => Math.max(55, Math.round(125 - def.size.h * 50));
 function topUnder(it, x = it.x, y = it.y) { let h = 0; for (const o of S.items) { const od = CATALOG[o.type]; if (o === it || !od.top || o.h) continue; if (inside(footprint(o), x, y)) h = Math.max(h, Math.round(od.top * 100)); } return h; }
 function moveBy(it, dx, dy, riders = []) { for (const o of [it, ...riders]) { o.x += dx; o.y += dy; placeItem(o); } }
 /** 받침이 있으면 그 위에, 없으면 바닥에 내려놓는다 */
+const CEIL = 230;                                                    // 몰딩 아래까지(cm)
+/** 올리기 전 기본 높이: 벽걸이는 기본 걸이 높이, 소품은 받침 윗면(또는 벽걸이 TV 높이), 나머지는 바닥 */
+const baseH = it => { const def = CATALOG[it.type]; return def.flat ? 0 : def.wall ? Math.round(def.wall * 100) : def.surface ? (it.wm ? mountH(def) : topUnder(it)) : 0; };
+const liftRange = it => { const b = baseH(it); return [-b, Math.max(-b, CEIL - Math.round(CATALOG[it.type].size.h * 100) - b)]; };
 function settle() {
-  for (const it of S.items) { const def = CATALOG[it.type]; if (!def.surface) continue; const h = it.wm ? mountH(def) : topUnder(it);
+  for (const it of S.items) { const def = CATALOG[it.type]; if (def.flat) continue; const [lo, hi] = liftRange(it); it.z = clamp(Math.round(it.z || 0), lo, hi); const h = baseH(it) + it.z;
     if ((it.h || 0) !== h) { it.h = h; buildItem(it); } }
+}
+/** 고른 가구를 위·아래로 옮긴다(cm). 0이면 기본 높이로 되돌린다 */
+function liftSel(step) {
+  const it = S.sel; if (!it) return; if (CATALOG[it.type].flat) return hint('러그는 바닥에만 깔 수 있습니다');
+  const prev = it.z || 0, [lo, hi] = liftRange(it), z = step === 0 ? 0 : clamp(prev + step, lo, hi);
+  if (z === prev) return hint(step === 0 ? '이미 기본 높이입니다' : step > 0 ? '천장에 닿아 더 올릴 수 없습니다' : '바닥에 닿아 더 내릴 수 없습니다');
+  const riders = ridersOf(it); it.z = z; settle(); if (!isFree(it)) { it.z = prev; settle(); return hint('그 높이에는 다른 가구가 있어 옮기지 못했습니다'); }
+  for (const o of riders) { o.z = 0; } save(); updateSel();
 }
 /** 벽걸이 가구는 가장 가까운 벽면에 붙인다 */
 function nearWall(it, hd = CATALOG[it.type].size.d * 50) {
@@ -182,9 +194,9 @@ function magnetSurface(it) {
   for (const o of S.items) { const od = CATALOG[o.type]; if (o === it || !od.top || o.h) continue; const f = footprint(o), mx = Math.min(def.size.w * 50, (f[2] - f[0]) / 2 - 1), my = Math.min(def.size.d * 50, (f[3] - f[1]) / 2 - 1);
     const cx = clamp(it.x, f[0] + Math.min(mx, 12), f[2] - Math.min(mx, 12)), cy = clamp(it.y, f[1] + Math.min(my, 8), f[3] - Math.min(my, 8)), d = Math.hypot(cx - it.x, cy - it.y);
     if (d <= PULL && (!best || d < best.d)) best = { d, cx, cy, h: Math.round(od.top * 100) }; }
-  if (best) { it.x = best.cx; it.y = best.cy; it.h = best.h; it.wm = 0; return 'top'; }
-  if (def.mount) { const w = nearWall(it, 3.5); if (w && w.d <= 45) { it.x = Math.round(w.cx * 2) / 2; it.y = Math.round(w.cy * 2) / 2; it.rot = w.rot; it.h = mountH(def); it.wm = 1; return 'wall'; } }
-  it.h = 0; it.wm = 0; return null;
+  if (best) { it.x = best.cx; it.y = best.cy; it.h = Math.max(0, best.h + (it.z || 0)); it.wm = 0; return 'top'; }
+  if (def.mount) { const w = nearWall(it, 3.5); if (w && w.d <= 45) { it.x = Math.round(w.cx * 2) / 2; it.y = Math.round(w.cy * 2) / 2; it.rot = w.rot; it.h = Math.max(0, mountH(def) + (it.z || 0)); it.wm = 1; return 'wall'; } }
+  it.h = Math.max(0, it.z || 0); it.wm = 0; return null;
 }
 /** 바닥 가구: 벽·붙박이·다른 가구의 면에 12cm 안으로 다가가면 딱 붙는다 */
 function magnetEdges(it, skip = []) {
@@ -198,7 +210,7 @@ function magnetEdges(it, skip = []) {
 }
 // 실행취소: 바뀔 때마다 배치 전체를 한 장씩 쌓아 둔다
 const HIST = { list: [], i: -1 };
-const snapshot = () => JSON.stringify(S.items.map(({ type, x, y, rot, h, v, wm }) => (wm ? { type, x, y, rot, h, v, wm } : { type, x, y, rot, h, v })));
+const snapshot = () => JSON.stringify(S.items.map(({ type, x, y, rot, h, v, wm, z }) => ({ type, x, y, rot, h, v, ...(wm ? { wm } : {}), ...(z ? { z } : {}) })));
 function histUI() { $('#bUndo').disabled = HIST.i <= 0; $('#bRedo').disabled = HIST.i >= HIST.list.length - 1; }
 function histPush(js) { if (HIST.list[HIST.i] === js) return; HIST.list.length = HIST.i + 1; HIST.list.push(js); if (HIST.list.length > 80) HIST.list.shift(); HIST.i = HIST.list.length - 1; histUI(); }
 function histGo(step) {
@@ -254,7 +266,7 @@ function updateSel() {
   selFill.scale.set(w * 2, d * 2, 1); selArrow.position.set(0, 0, d + 0.1);
   for (const m of [selLine, selFill, selArrow]) m.material.color.set(col);
   selBox.position.set(it.x / 100, (it.h || 0) / 100 + 0.02, -it.y / 100); selBox.rotation.y = rad(it.rot);
-  $('#selbar').classList.toggle('bad', !ok);
+  $('#selbar').classList.toggle('bad', !ok); { const z = it.z || 0; $('#zval').textContent = def.flat ? '' : `바닥에서 ${it.h || 0} cm` + (z ? ` (${z > 0 ? '+' : ''}${z})` : ''); $('#aZ0').disabled = !z; }
   $('#selsize').textContent = ok ? `${Math.round(def.size.w * 100)} × ${Math.round(def.size.d * 100)} × ${Math.round(def.size.h * 100)} cm` : '다른 가구나 벽과 겹칩니다';
   invalidate();
 }
@@ -270,6 +282,7 @@ function setSel(it) {
     const fam = famList(it.type), sz = $('#selsizes'); sz.replaceChildren(); sz.hidden = fam.length < 2;
     if (fam.length > 1) for (const id of fam) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = CATALOG[id].sizeKo; b.setAttribute('aria-label', CATALOG[id].nameKo); b.setAttribute('aria-pressed', String(id === it.type)); b.onclick = () => { if (id !== it.type) { swapType(it, id); save(); } }; sz.append(b); }
     box.hidden = !box.children.length;
+    $('#selz').hidden = !!def.flat;
     const pf = famOf(it.type); $('#aShop').hidden = !PRODUCTS.some(p => famOf(p.type) === pf);
   }
   syncSheet(); updateSel(); if (it && S.edit && S.mode !== 'walk') requestAnimationFrame(() => keepInView(it));
@@ -371,7 +384,7 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }); $('#menu').hidden = true; $('#bMore').setAttribute('aria-expanded', 'false');
   if (ptrs.size === 1) {
     gesture = { type: 'cam', moved: false };
-    if (S.edit) { const it = pickItem(e); if (it) { setSel(it); const p = floorPoint(e, (it.h || 0) / 100); gesture = { type: 'drag', it, moved: false, ox: p ? it.x - p.x * 100 : 0, oy: p ? it.y + p.z * 100 : 0, x0: it.x, y0: it.y, r0: it.rot, h0: it.h || 0, w0: it.wm || 0, mag: undefined, riders: ridersOf(it).map(o => ({ o, dx: o.x - it.x, dy: o.y - it.y })) }; } }
+    if (S.edit) { const it = pickItem(e); if (it) { setSel(it); const p = floorPoint(e, (it.h || 0) / 100); gesture = { type: 'drag', it, moved: false, ox: p ? it.x - p.x * 100 : 0, oy: p ? it.y + p.z * 100 : 0, x0: it.x, y0: it.y, r0: it.rot, h0: it.h || 0, w0: it.wm || 0, z0: it.z || 0, mag: undefined, riders: ridersOf(it).map(o => ({ o, dx: o.x - it.x, dy: o.y - it.y })) }; } }
   } else if (ptrs.size === 2) { if (gesture?.type === 'drag' && gesture.moved) { /* 끌던 가구는 그대로 */ } else gesture = { type: 'pinch', moved: true, ...pinchState() }; }
 });
 function pinchState() { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
@@ -401,7 +414,7 @@ canvas.addEventListener('pointermove', e => {
 });
 function endPtr(e) {
   const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
-  if (gesture?.type === 'drag' && ptrs.size === 0) { const g = gesture, it = g.it; if (g.moved) { snapWall(it); if (!isFree(it)) { it.x = g.x0; it.y = g.y0; it.rot = g.r0; it.h = g.h0; it.wm = g.w0; placeItem(it); for (const r of g.riders) { r.o.x = it.x + r.dx; r.o.y = it.y + r.dy; placeItem(r.o); } hint('겹치는 자리라 원래 위치로 돌렸습니다'); } else if (g.mag === 'top') hint('가구 위에 올려 두었습니다'); else if (g.mag === 'wall') hint('벽에 걸었습니다'); if (CATALOG[it.type].surface) buildItem(it); save(); updateSel(); } }
+  if (gesture?.type === 'drag' && ptrs.size === 0) { const g = gesture, it = g.it; if (g.moved) { snapWall(it); if (!isFree(it)) { it.x = g.x0; it.y = g.y0; it.rot = g.r0; it.h = g.h0; it.wm = g.w0; it.z = g.z0; placeItem(it); for (const r of g.riders) { r.o.x = it.x + r.dx; r.o.y = it.y + r.dy; placeItem(r.o); } hint('겹치는 자리라 원래 위치로 돌렸습니다'); } else if (g.mag === 'top') hint('가구 위에 올려 두었습니다'); else if (g.mag === 'wall') hint('벽에 걸었습니다'); if (CATALOG[it.type].surface) buildItem(it); save(); updateSel(); } }
   else if (gesture && !gesture.moved && e.type === 'pointerup' && performance.now() - p.t < 450) tap(e);
   if (ptrs.size === 0) gesture = null; else if (ptrs.size === 1 && gesture?.type === 'pinch') gesture = { type: 'cam', moved: true };
 }
@@ -416,7 +429,7 @@ joyEl.addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyMove
 const joyEnd = e => { if (joy.id !== e.pointerId) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 const keys = new Set();
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.target.closest?.('textarea,input')) return; keys.add(e.code); if (e.code === 'Escape') { setSel(null); openShop(false); openShare(false); openBudget(false); } if (S.sel && S.edit) { if (e.code === 'KeyR') rotateSel(90); if (e.code === 'Delete' || e.code === 'Backspace') { removeItem(S.sel); save(); } } invalidate(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.target.closest?.('textarea,input')) return; keys.add(e.code); if (e.code === 'Escape') { setSel(null); openShop(false); openShare(false); openBudget(false); } if (S.sel && S.edit) { if (e.code === 'KeyR') rotateSel(90); if (e.code === 'PageUp') { e.preventDefault(); liftSel(5); } if (e.code === 'PageDown') { e.preventDefault(); liftSel(-5); } if (e.code === 'Delete' || e.code === 'Backspace') { removeItem(S.sel); save(); } } invalidate(); });
 addEventListener('keyup', e => keys.delete(e.code));
 
 // ── 꾸미기 조작 ──────────────────────────────────────────
@@ -497,8 +510,9 @@ $('#bDims').onclick = () => { S.dims = !S.dims; $('#bDims').setAttribute('aria-p
 $('#bMag').onclick = () => { S.magnet = !S.magnet; $('#bMag').setAttribute('aria-pressed', String(S.magnet)); $('#magLabel').textContent = S.magnet ? '자석 붙이기 켜짐' : '자석 붙이기 꺼짐'; hint(S.magnet ? '벽·탁자·가구 옆면에 가까이 가면 붙습니다' : '자석을 껐습니다. 자유롭게 놓을 수 있습니다'); };
 $('#bUndo').onclick = () => histGo(-1); $('#bRedo').onclick = () => histGo(1);
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); } if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); histGo(1); } });
+$('#aUp').onclick = () => liftSel(5); $('#aDown').onclick = () => liftSel(-5); $('#aZ0').onclick = () => liftSel(0);
 $('#aRot').onclick = () => rotateSel(90); $('#aRot15').onclick = () => rotateSel(15);
-$('#aDup').onclick = () => { const s = S.sel; if (!s) return; const it = addItem({ ...s, h: 0, wm: 0, v: { ...s.v } }); const sp = findSpot(it, clamp(s.x + 30, 30, BX1 - 30), clamp(s.y - 30, 30, BY1 - 30)); if (sp) [it.x, it.y] = sp; placeItem(it); snapWall(it); setSel(it); save(); if (!sp) hint('빈자리가 없어 복제한 가구가 겹쳐 있습니다. 끌어서 옮겨 주세요'); };
+$('#aDup').onclick = () => { const s = S.sel; if (!s) return; const it = addItem({ ...s, h: 0, wm: 0, z: CATALOG[s.type].surface ? 0 : s.z, v: { ...s.v } }); const sp = findSpot(it, clamp(s.x + 30, 30, BX1 - 30), clamp(s.y - 30, 30, BY1 - 30)); if (sp) [it.x, it.y] = sp; placeItem(it); snapWall(it); setSel(it); save(); if (!sp) hint('빈자리가 없어 복제한 가구가 겹쳐 있습니다. 끌어서 옮겨 주세요'); };
 $('#aDel').onclick = () => { if (S.sel) { removeItem(S.sel); save(); } };
 
 // 목록 썸네일: 본 렌더러로 작은 그림을 한 장씩 구워 둔다
@@ -556,12 +570,12 @@ function openBudget(on) {
 }
 $('#bBudget').onclick = () => openBudget(true); $('#budgetX').onclick = () => openBudget(false); $('#budget').addEventListener('pointerdown', e => { if (e.target.id === 'budget') openBudget(false); });
 // ── 배치 공유: 배치를 짧은 코드로 바꿔 주고받는다(서버 없음) ──
-const shareCode = () => 'HOME1.' + btoa(unescape(encodeURIComponent(JSON.stringify(S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0, i.v || {}, i.wm ? 1 : 0]))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const shareCode = () => 'HOME1.' + btoa(unescape(encodeURIComponent(JSON.stringify(S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0, i.v || {}, i.wm ? 1 : 0, i.z || 0]))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function parseShare(code) {
   const m = String(code).replace(/\s+/g, '').match(/HOME1\.([A-Za-z0-9_-]+)/); if (!m) return null;
   try { const arr = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); if (!Array.isArray(arr) || arr.length > 200) return null;
     const out = []; for (const r of arr) { if (!Array.isArray(r) || !Object.hasOwn(CATALOG, r[0]) || ![r[1], r[2], r[3], r[4]].every(Number.isFinite)) return null; const v = {}; if (r[5] && typeof r[5] === 'object') for (const [k, x] of Object.entries(r[5])) if (typeof x === 'string' && x.length < 24 && k.length < 24) v[k] = x;
-      out.push({ type: r[0], x: clamp(r[1], BX0, BX1), y: clamp(r[2], BY0, BY1), rot: ((r[3] % 360) + 360) % 360, h: clamp(r[4], 0, 200), v, wm: r[6] ? 1 : 0 }); } return out; } catch { return null; }
+      out.push({ type: r[0], x: clamp(r[1], BX0, BX1), y: clamp(r[2], BY0, BY1), rot: ((r[3] % 360) + 360) % 360, h: clamp(r[4], 0, 240), v, wm: r[6] ? 1 : 0, z: Number.isFinite(r[7]) ? clamp(r[7], -240, 240) : 0 }); } return out; } catch { return null; }
 }
 function applyShare(code) { const d = parseShare(code); if (!d) return false; setSel(null); for (const it of [...S.items]) removeItem(it); for (const x of d) addItem(x); save(); return true; }
 const SLOTS_KEY = 'home3d.slots.v1';
@@ -622,4 +636,4 @@ loadLayout(); histPush(snapshot()); unstick(); applyQuality(); setMode('doll', t
 renderer.setAnimationLoop(tick);
 requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('out'); hint(HINT.doll); window.__ready = true; }));
 // 검증용 훅(화면 캡처 도구가 쓴다)
-window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, toggleDoor, doors: shell.doors, clearances, dimsRoot, readSlots, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
+window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, liftSel, settle, toggleDoor, doors: shell.doors, clearances, dimsRoot, readSlots, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
