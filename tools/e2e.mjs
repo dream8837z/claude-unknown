@@ -44,7 +44,7 @@ ok('거실에서 현관·복도·욕실까지 걸어서 도달', await pw.evalua
 await pw.evaluate(() => { const a = window.__app; a.setMode('walk', true); Object.assign(a.walk, { x: 430, y: 300, yaw: 0, goal: null }); a.walkTo(190, 830); });
 for (let k = 0; k < 120; k++) { await pw.waitForTimeout(500); if (await pw.evaluate(() => !window.__app.walk.goal)) break; }
 { const e = await pw.evaluate(() => [Math.round(window.__app.walk.x), Math.round(window.__app.walk.y)]); ok('한 번 눌러 거실→현관까지 모퉁이를 돌아 도착', Math.hypot(e[0] - 190, e[1] - 830) < 12, e.join(',')); }
-ok('갈 수 없는 곳(닫힌 팬트리)은 경로 없음', await pw.evaluate(() => window.__app.findPath(430, 300, 240, 480) === null));
+ok('팬트리: 열려 있으면 들어가는 길이 있고, 문을 닫으면 길이 없어지며, 다시 열면 돌아옴', await pw.evaluate(() => { const a = window.__app, d = a.doors.find(x => x.userData.door.block), mate = d.userData.door.mate; const p1 = a.findPath(430, 300, 240, 480); a.toggleDoor(mate); const shut = !d.userData.door.isOpen && !mate.userData.door.isOpen, p2 = a.findPath(430, 300, 240, 480); a.toggleDoor(d); const p3 = a.findPath(430, 300, 240, 480); return !!p1 && Math.hypot(p1.at(-1).x - 240, p1.at(-1).y - 480) < 8 && shut && p2 === null && !!p3; }));
 await cw.close();
 const w = await page.evaluate(async () => { const a = window.__app; Object.assign(a.walk, { x: 480, y: 480, yaw: -Math.PI / 2 }); const e = k => window.dispatchEvent(new KeyboardEvent(k, { code: 'KeyW' })); e('keydown'); await new Promise(r => setTimeout(r, 4000)); e('keyup'); return { x: a.walk.x, y: a.walk.y, blocked: a.blocked(a.walk.x, a.walk.y) }; });
 ok('동쪽 벽에서 멈춤', w.x > 500 && w.x <= 612 && !w.blocked, `x=${w.x.toFixed(0)} (벽 안쪽 면 632)`);

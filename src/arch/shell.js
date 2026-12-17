@@ -145,11 +145,13 @@ export function buildShell() {
   // 보일러실 문(민무늬), 설비실 문
   tall.add(slab(doorM, [557, 8, 561, 76], 0, 205)); tall.add(sphere(M.metal('steel'), 0.025, m(554.5), 1.0, -m(16)));
   tall.add(slab(doorM, [113, 868, 150, 871], 0, 210));
-  // 팬트리 미닫이(흰 문 + 검은 홈). 한 짝은 고정, 한 짝은 열고 닫음
+  // 팬트리 미닫이(흰 문 + 검은 홈). 두 짝이 함께 남쪽 벽 속(포켓)으로 밀려 들어가 81cm가 다 열린다
   const slit = M.plastic('#1d1d1f');
-  tall.add(slab(doorM, [298.5, 453, 301, 494], 1, 214)); tall.add(slab(slit, [298, 492, 298.5, 494], 1, 214));
+  const sf = new THREE.Group(); sf.add(slab(doorM, [298.5, 453, 301, 494], 1, 214), slab(slit, [298, 492, 298.5, 494], 1, 214));
   const sl = new THREE.Group(); sl.add(slab(doorM, [294.5, 494, 297, 535], 1, 214), slab(slit, [294, 494, 294.5, 496], 1, 214));
-  sl.userData.door = { slide: true, closed: 0, open: 0.4, isOpen: true }; sl.position.z = 0.4; tall.add(sl); doors.push(sl);
+  const pantryBlock = [294, 453, 301, 535];
+  sf.userData.door = { slide: true, closed: 0, open: 0.41, isOpen: true, mate: sl, block: pantryBlock }; sf.position.z = 0.41;
+  sl.userData.door = { slide: true, closed: 0, open: 0.82, isOpen: true, mate: sf }; sl.position.z = 0.82; tall.add(sf, sl); doors.push(sf, sl);
   // 붙박이장 (침실 북쪽 x 0..144): 흰 문 4짝 + 검은 홈 손잡이
   const wd = M.lacquer('#f4f3f0', { rough: 0.55 }); tall.add(slab(wd, [0, 403, 144, 442], 0, 240));
   for (let i = 0; i < 4; i++) tall.add(slab(wd, [i * 36 + 0.3, 393, (i + 1) * 36 - 0.3, 403], 6, 239.5, { r: 0.004 }));

@@ -326,8 +326,8 @@ function setEdit(on, quiet = false) {
 
 // ── 걷기 충돌 ────────────────────────────────────────────
 let walkRects = [];
-const EXTRA_BLOCK = [[144, 872, 226, 883], [555, 8, 566, 76], [113, 866, 150, 872], [294, 453, 301, 494]];
-function rebuildWalk() { walkRects = [...shell.colliders, ...EXTRA_BLOCK, ...S.items.filter(it => !it.h && !CATALOG[it.type].flat && !CATALOG[it.type].wall).map(it => footprint(it))]; }
+const EXTRA_BLOCK = [[144, 872, 226, 883], [555, 8, 566, 76], [113, 866, 150, 872]];
+function rebuildWalk() { walkRects = [...shell.colliders, ...EXTRA_BLOCK, ...shell.doors.filter(d => d.userData.door.block && !d.userData.door.isOpen).map(d => d.userData.door.block), ...S.items.filter(it => !it.h && !CATALOG[it.type].flat && !CATALOG[it.type].wall).map(it => footprint(it))]; }
 const R = 20;
 function blocked(x, y) { if (x < BX0 + R || x > BX1 - R || y < BY0 + R || y > BY1 - R) return true; for (const r of walkRects) if (x > r[0] - R && x < r[2] + R && y > r[1] - R && y < r[3] + R) return true; return false; }
 function stepWalk(dx, dy) { let moved = false; if (dx && !blocked(walk.x + dx, walk.y)) { walk.x += dx; moved = true; } if (dy && !blocked(walk.x, walk.y + dy)) { walk.y += dy; moved = true; } return moved; }
@@ -357,7 +357,7 @@ function visibleHit(list) { for (const h of list) { if (renderer.clippingPlanes.
 function pickItem(e) { setRay(e); const h = visibleHit(ray.intersectObjects(itemsRoot.children, true)); if (!h) return null; let o = h.object; while (o && !o.userData.item) o = o.parent; return o ? o.userData.item : null; }
 function floorPoint(e, h = 0) { setRay(e); const p = new THREE.Vector3(); floorPlane.constant = -h; return ray.ray.intersectPlane(floorPlane, p) ? p : null; }
 function findUp(o, key) { while (o) { if (o.userData && o.userData[key]) return o; o = o.parent; } return null; }
-function toggleDoor(d) { const u = d.userData.door; u.isOpen = !u.isOpen; u.anim = { from: u.slide ? d.position.z : d.rotation.y, to: u.slide ? (u.isOpen ? u.open : u.closed) : u.closed + (u.isOpen ? u.open : 0), t: 0 }; anims.add(d); invalidate(); }
+function toggleDoor(d, viaMate = false) { const u = d.userData.door; if (u.mate && !viaMate) toggleDoor(u.mate, true); u.isOpen = !u.isOpen; if (u.block) { rebuildWalk(); if (!u.isOpen && S.mode === 'walk') { const b = u.block; if (walk.x > b[0] - R && walk.x < b[2] + R && walk.y > b[1] - R && walk.y < b[3] + R) walk.x = walk.x < (b[0] + b[2]) / 2 ? b[0] - R - 1 : b[2] + R + 1; } } u.anim = { from: u.slide ? d.position.z : d.rotation.y, to: u.slide ? (u.isOpen ? u.open : u.closed) : u.closed + (u.isOpen ? u.open : 0), t: 0 }; anims.add(d); invalidate(); }
 const anims = new Set();
 function tap(e) {
   if (S.edit) { const it = pickItem(e), had = S.sel; setSel(it); if (it || had || S.mode !== 'walk') return; }
@@ -622,4 +622,4 @@ loadLayout(); histPush(snapshot()); unstick(); applyQuality(); setMode('doll', t
 renderer.setAnimationLoop(tick);
 requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('out'); hint(HINT.doll); window.__ready = true; }));
 // 검증용 훅(화면 캡처 도구가 쓴다)
-window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, clearances, dimsRoot, readSlots, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
+window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, toggleDoor, doors: shell.doors, clearances, dimsRoot, readSlots, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
