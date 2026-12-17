@@ -9,7 +9,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { buildShell, PLAN, H } from '../arch/shell.js';
 import { CATALOG, CATEGORIES } from '../data/catalog.js';
 import { DEFAULT_LAYOUT } from '../data/layout.default.js';
-import { PRODUCTS, PRODUCTS_ASOF } from '../data/products.js';
+import { PRODUCTS, PRODUCTS_ASOF, BUDGET } from '../data/products.js';
 import { contactShadow } from '../core/geo.js';
 
 const $ = s => document.querySelector(s);
@@ -382,7 +382,7 @@ joyEl.addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyMove
 const joyEnd = e => { if (joy.id !== e.pointerId) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 const keys = new Set();
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.target.closest?.('textarea,input')) return; keys.add(e.code); if (e.code === 'Escape') { setSel(null); openShop(false); openShare(false); } if (S.sel && S.edit) { if (e.code === 'KeyR') rotateSel(90); if (e.code === 'Delete' || e.code === 'Backspace') { removeItem(S.sel); save(); } } invalidate(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.target.closest?.('textarea,input')) return; keys.add(e.code); if (e.code === 'Escape') { setSel(null); openShop(false); openShare(false); openBudget(false); } if (S.sel && S.edit) { if (e.code === 'KeyR') rotateSel(90); if (e.code === 'Delete' || e.code === 'Backspace') { removeItem(S.sel); save(); } } invalidate(); });
 addEventListener('keyup', e => keys.delete(e.code));
 
 // ── 꾸미기 조작 ──────────────────────────────────────────
@@ -501,6 +501,25 @@ $('#bNight').onclick = () => { S.night = !S.night; $('#bNight').setAttribute('ar
 addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !e.target.closest('#menu,#bMore')) { m.hidden = true; $('#bMore').setAttribute('aria-expanded', 'false'); armReset(false); } }, true);
 $('#bMore').onclick = () => { const m = $('#menu'); m.hidden = !m.hidden; $('#bMore').setAttribute('aria-expanded', String(!m.hidden)); armReset(false); };
 document.querySelectorAll('#qual button').forEach(b => b.onclick = () => { S.quality = +b.dataset.q; applyQuality(); });
+// ── 예산 가안: 놓인 가구마다 낮은 값~높은 값을 더한다 ──
+const won = v => v >= 10000 ? `${Math.floor(v / 10000)}억 ${Math.round(v % 10000).toLocaleString('ko-KR')}만` : `${(Math.round(v * 10) / 10).toLocaleString('ko-KR')}만`;
+const range = (lo, hi) => lo === hi ? `${won(lo)} 원` : `${won(lo)} ~ ${won(hi)} 원`;
+function budget() {
+  const rows = new Map(); for (const it of S.items) { const b = BUDGET[it.type]; if (!b) continue; const r = rows.get(it.type) || { type: it.type, n: 0, b }; r.n++; rows.set(it.type, r); }
+  const list = [...rows.values()].sort((p, q) => q.b.hi * q.n - p.b.hi * p.n); let lo = 0, hi = 0, rent = 0, rlo = 0, rhi = 0, rn = 0, okN = 0;
+  for (const r of list) { lo += r.b.lo * r.n; hi += r.b.hi * r.n; if (r.b.ok) okN += r.n; if (r.b.rent) { rent += r.b.rent * r.n; rlo += r.b.lo * r.n; rhi += r.b.hi * r.n; rn += r.n; } }
+  return { list, lo, hi, rent, rlo, rhi, rn, okN, n: list.reduce((a, r) => a + r.n, 0) };
+}
+function openBudget(on) {
+  $('#budget').hidden = !on; if (!on) return; $('#menu').hidden = true; const B = budget(), sum = $('#budgetSum'), list = $('#budgetList'); sum.replaceChildren(); list.replaceChildren();
+  sum.append(el('span', '', `지금 놓인 가구·가전 ${B.n}개를 모두 살 때`), el('b', '', `약 ${range(B.lo, B.hi)}`));
+  if (B.rn) sum.append(el('span', '', `가전 ${B.rn}개를 렌탈·구독으로 돌리면: 월 약 ${Math.round(B.rent * 10000).toLocaleString('ko-KR')}원 + 나머지 구매 약 ${range(B.lo - B.rlo, B.hi - B.rhi)}`));
+  $('#budgetNote').textContent = `가안입니다. '확인가'는 ${PRODUCTS_ASOF} 웹 검색으로 확인한 실제 제품 판매가(${B.okN}개), '어림값'은 확인하지 않은 보급형~중상급 예시 범위입니다. 배송·설치비, 붙박이 가전, 침구·커튼·조명 공사는 빠져 있습니다.`;
+  for (const r of B.list) { const row = el('div', 'brow'), nm = el('b', '', CATALOG[r.type].nameKo + (r.n > 1 ? ` × ${r.n}` : '')), sm = el('small'), tag = el('span', 'tag' + (r.b.ok ? ' ok' : ''), r.b.ok ? '확인가' : '어림값');
+    sm.append(tag, `${r.b.basis} 기준` + (r.b.rent ? ` · 렌탈 월 ${Math.round(r.b.rent * r.n * 10000).toLocaleString('ko-KR')}원` : '')); row.append(nm, el('span', 'amt', range(r.b.lo * r.n, r.b.hi * r.n)), sm); list.append(row); }
+  if (!B.n) list.append(el('div', 'brow', '놓인 가구가 없습니다'));
+}
+$('#bBudget').onclick = () => openBudget(true); $('#budgetX').onclick = () => openBudget(false); $('#budget').addEventListener('pointerdown', e => { if (e.target.id === 'budget') openBudget(false); });
 // ── 배치 공유: 배치를 짧은 코드로 바꿔 주고받는다(서버 없음) ──
 const shareCode = () => 'HOME1.' + btoa(unescape(encodeURIComponent(JSON.stringify(S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0, i.v || {}, i.wm ? 1 : 0]))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function parseShare(code) {
@@ -556,4 +575,4 @@ loadLayout(); histPush(snapshot()); unstick(); applyQuality(); setMode('doll', t
 renderer.setAnimationLoop(tick);
 requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('out'); hint(HINT.doll); window.__ready = true; }));
 // 검증용 훅(화면 캡처 도구가 쓴다)
-window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
+window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };

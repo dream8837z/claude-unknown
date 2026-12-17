@@ -104,6 +104,14 @@ ok('침대를 시몬스 LK 170×207.5로 교체', await R(() => { const a = wind
 { const sh = await R(() => { const a = window.__app, before = a.S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0].join()).join('|'), code = a.shareCode(), n = a.S.items.length; a.autoArrange(); const bad = a.applyShare('HOME1.abc') || a.applyShare('nonsense'); const ok = a.applyShare('  ' + code.slice(0, 40) + '\n' + code.slice(40) + ' '); return { ok, bad, same: a.S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0].join()).join('|') === before, n, len: code.length }; });
   ok('배치 코드로 내보내고 그대로 불러옴(잘못된 코드는 거부)', sh.ok && !sh.bad && sh.same, JSON.stringify(sh));
   await page.evaluate(() => window.__app.setEdit(false, true)); await page.click('#bMore'); await page.click('#bShare'); ok('공유 창에 코드 표시', await R(() => !document.querySelector('#share').hidden && document.querySelector('#shareCode').value.startsWith('HOME1.'))); await page.click('#shareX'); }
+{ const cb = await browser.newContext({ viewport: { width: 390, height: 844 } }); const pb = await cb.newPage(); await pb.goto('http://127.0.0.1:4174/'); await pb.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+  const bg = await pb.evaluate(() => { const a = window.__app, B = a.budget(), miss = a.S.items.filter(i => !B.list.some(r => r.type === i.type)).length; const all = Object.keys(a.CATALOG).filter(k => !B.list.some(r => r.type === k)); a.addFromCatalog('fridge'); const B2 = a.budget(); return { n: B.n, lo: B.lo, hi: B.hi, miss, rent2: B2.rent, grew: B2.lo > B.lo }; });
+  ok('기본 배치 예산 가안: 13개 전부 합산·범위 계산', bg.n === 13 && bg.miss === 0 && Math.abs(bg.lo - 384.3) < 0.01 && Math.abs(bg.hi - 722.8) < 0.01, JSON.stringify(bg));
+  ok('냉장고를 놓으면 합계가 늘고 렌탈 월액이 잡힘', bg.grew && Math.abs(bg.rent2 - 6.65) < 0.001);
+  await pb.evaluate(() => window.__app.setEdit(false, true)); await pb.click('#bMore'); await pb.click('#bBudget'); await pb.waitForTimeout(300);
+  const bv = await pb.evaluate(() => { const r = document.querySelector('#budgetBox').getBoundingClientRect(); return { rows: document.querySelectorAll('#budgetList .brow').length, sum: document.querySelector('#budgetSum b').textContent, inView: r.bottom <= innerHeight && r.right <= innerWidth, sw: document.documentElement.scrollWidth }; });
+  ok('예산 창: 품목 줄·합계·화면 안', bv.rows >= 10 && bv.sum.includes('만') && bv.inView && bv.sw <= 390, JSON.stringify(bv));
+  await pb.screenshot({ path: '/tmp/claude-0/s/881853721817/scratchpad/cor/budget.jpg', quality: 85 }); await cb.close(); }
 ok('화면 오류 없음(추가 기능)', errs.length === 0, errs.join(' | '));
 await browser.close(); server.httpServer?.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(results.every(Boolean) ? 0 : 1);

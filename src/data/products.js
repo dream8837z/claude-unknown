@@ -56,3 +56,23 @@ export const PRODUCTS = [
     rent: '월 53,700원', rentNote: '렌탈몰 주간특가 표기(2026-02-23) · 지금과 다를 수 있음 · 3도어 313L은 월 44,900원(60개월)부터',
     src: [['마이렌탈', 'https://www.myrental.kr/product.php?no=20300'], ['노써치', 'https://nosearch.com/recommendation/pick/kitchen/kimchi_refrigerator/%EC%82%BC%EC%84%B1%20%EC%8A%A4%ED%83%A0%EB%93%9C'], ['렌탈 비교', 'https://bilrigo.com/model/compare.php?model_idx=29430']] },
 ];
+
+// 예산 가안. [낮은 값, 높은 값](만 원), basis = 무엇을 기준으로 한 값인지.
+// ok: true 는 위 PRODUCTS 에서 검색으로 확인한 판매가, 그 밖은 확인하지 않은 어림값(예시)이다. rent = 확인한 월 렌탈·구독료(만 원).
+const E = (lo, hi, basis) => ({ lo, hi, basis }), V = (lo, hi, basis, rent) => ({ lo, hi, basis, ok: true, rent });
+export const BUDGET = {
+  sofa2: E(40, 80, '2인 패브릭 소파'), sofa3: V(65.9, 69.9, '한샘 밀로 3인'), sofa4: E(90, 180, '4인 패브릭 소파'), armchair: E(20, 50, '1인 암체어'),
+  sideTable: E(5, 15, '원목 협탁'), coffeeTable: E(10, 30, '커피 테이블'), tvConsole: E(15, 40, '거실장 160'), tvConsole200: E(20, 50, '거실장 200'), tvConsole240: E(30, 70, '거실장 240'),
+  tv43: E(40, 70, '43인치 4K'), tv55: E(70, 130, '55인치 4K'), tv65: E(100, 200, '65인치 4K'), tv75: E(150, 300, '75인치 4K'), tv85: V(244, 277, '삼성 Neo QLED 85', 9.48), tv98: E(400, 700, '98인치 4K'),
+  rug: E(10, 30, '러그 200×140'), rug240: E(15, 40, '러그 240×170'), rug300: E(25, 60, '러그 300×200'), rugRound: E(8, 20, '원형 러그'),
+  floorLamp: E(5, 20, '플로어 램프'), plant: E(3, 8, '중형 화분'), bookshelf: E(8, 25, '5단 책장'),
+  deskSet: E(15, 30, '책상 120만(모니터·PC 제외)'), deskSet140: V(20.7, 20.7, '데스커 1400(책상만)'), deskSet160: E(20, 35, '책상 160만(모니터·PC 제외)'), desk: E(10, 25, '일반 책상 120'), officeChair: V(28.4, 43.9, '시디즈 T50 라이트~2세대'),
+  diningTable: E(15, 40, '2인 식탁'), diningTable4: E(25, 60, '4인 식탁'), diningTable6: E(40, 100, '6인 식탁'), diningChair: E(5, 15, '원목 의자'), stool: E(3, 8, '스툴'),
+  bedLK: E(150, 300, '라지킹 매트리스+프레임'), bedSLK: V(167, 257, '시몬스 뷰티레스트 허벌 LK 매트리스'), bedK: E(130, 280, '킹 매트리스+프레임'), bedQ: E(100, 250, '퀸 매트리스+프레임'), bedSS: E(70, 180, '슈퍼싱글 매트리스+프레임'),
+  nightstand: E(8, 20, '침실 협탁'), dresser: E(15, 40, '서랍장'), vanity: E(15, 40, '화장대'), floorMirror: E(5, 15, '전신거울'),
+  fridge: V(185.7, 294, '삼성 비스포크 키친핏 615L', 6.65), fridge2: E(40, 70, '2도어 300L급'), fridgeXL: E(200, 400, '4도어 870L급'), fridgeKimchi: { lo: 135, hi: 162, basis: '삼성 김치플러스 313L 참고가(시점 불명)', rent: 5.37 },
+  styler: V(117, 117, 'LG 스타일러 3벌', 2.99), styler5: V(150.2, 150.2, 'LG 스타일러 5벌', 3.79), washerTower: E(250, 350, '세탁·건조 타워 일반'), washerSingle: E(60, 120, '드럼 세탁기'), washerTowerXL: V(459, 459, 'LG 워시타워 25/22kg', 8.39),
+  airPurifier: { lo: 30, hi: 80, basis: '공기청정기 60㎡급', rent: 2.54 }, standAircon: { lo: 200, hi: 300, basis: '스탠드 에어컨 싱글', rent: 12.39 },
+  microwaveCabinet: E(8, 20, '전자레인지 수납장'), hanger: E(3, 10, '행거'), laundryBasket: E(1, 3, '빨래 바구니'), shoeRack: E(5, 15, '신발장'), wallShelf: E(2, 6, '벽 선반'),
+  tableLamp: E(3, 10, '탁상 램프'), miniPlant: E(1, 3, '미니 화분'), photoFrame: E(1, 3, '탁상 액자'), wallFrame: E(3, 10, '벽 액자'), wallClock: E(2, 6, '벽시계'),
+};
