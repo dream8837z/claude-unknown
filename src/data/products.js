@@ -1,5 +1,5 @@
-// 실제 제품 후보와 가격. 2026-12-16 웹 검색으로 확인한 값만 적고, 찾지 못한 값은 null(화면에 '미확인')로 둔다.
-export const PRODUCTS_ASOF = '2026-12-16';
+// 실제 제품 후보와 가격. 2026-12-16~17 웹 검색으로 확인한 값만 적고, 찾지 못한 값은 null(화면에 '미확인')로 둔다.
+export const PRODUCTS_ASOF = '2026-12-17';
 export const PRODUCTS = [
   { type: 'tv85', kind: 'TV 85인치', name: '삼성 2026 Neo QLED 4K QNH70 85인치', model: 'KQ85QNH70AFXKR', dims: null,
     buy: '2,440,350원 ~ 2,770,000원', buyNote: '스탠드형 · 다나와 최저 2,440,350원, 11번가 2,770,000원 · 정상가 3,690,000원 · 가격 집계 시점은 확인되지 않음',
@@ -31,4 +31,28 @@ export const PRODUCTS = [
     buy: '2,263,100원 ~ 4,361,500원', buyNote: '다나와 · 시트러스 구성부터 바이브 구성까지',
     rent: null, rentNote: '렌탈 상품은 확인되지 않았습니다(시몬스페이 무이자 할부 가능)',
     src: [['다나와', 'https://prod.danawa.com/info/?pcode=14650454']] },
+  { type: 'sofa3', kind: '소파 3인', name: '한샘 밀로 패브릭 소파 3인용', model: '3종 중 택1', dims: null,
+    buy: '659,000원 ~ 699,000원', buyNote: '한샘몰 할인가 659,000원(정가 845,000원) · 11번가 663,000원 · 다나와 최저 674,700원 · 가격 집계 시점은 확인되지 않음',
+    rent: null, rentNote: '렌탈·구독 요금은 검색으로 확인하지 못했습니다',
+    src: [['한샘몰', 'https://store.hanssem.com/goods/777039?gdsNo=777039'], ['11번가', 'https://www.11st.co.kr/products/2979364560'], ['다나와', 'https://prod.danawa.com/info/?pcode=12185798']] },
+  { type: 'deskSet140', kind: '책상 140', name: '데스커 컴퓨터데스크 2.0 (1400×700)', model: 'W1400 × D700', dims: '1,400 × 700 mm (가로×깊이) · 화면 속 책상은 깊이 600',
+    buy: '207,000원', buyNote: '데스커 공식몰 소비자가 · 1400×800은 215,000원 · 다나와 최저 170,880원은 2024년 10월 등록값이라 지금과 다를 수 있음',
+    rent: null, rentNote: '렌탈 요금은 검색으로 확인하지 못했습니다',
+    src: [['데스커', 'https://www.desker.co.kr/a/office-desk-1400-1600-selection'], ['다나와', 'https://prod.danawa.com/info/?pcode=68787590']] },
+  { type: 'officeChair', kind: '사무용 의자', name: '시디즈 T50 2세대', model: 'HLDA (T50 AIR 2세대는 454,000원 ~ 489,000원)', dims: null,
+    buy: '439,000원', buyNote: '다나와 최저가 · T50 라이트 계열은 약 284,000원부터 · 가격 집계 시점은 확인되지 않음',
+    rent: null, rentNote: '렌탈 요금은 검색으로 확인하지 못했습니다',
+    src: [['다나와 후기·가격', 'https://dpg.danawa.com/bbs/view?boardSeq=264&listSeq=6052425'], ['SSG 검색', 'https://www.ssg.com/search.ssg?query=%EC%8B%9C%EB%94%94%EC%A6%88%EC%9D%98%EC%9E%90t50']] },
+  { type: 'airPurifier', kind: '공기청정기', name: 'LG 퓨리케어 AI 360˚ 공기청정기 플러스 (61.2㎡)', model: 'AS195DWWA', dims: null,
+    buy: null, buyNote: '일시불 구매가는 검색으로 확인하지 못했습니다',
+    rent: '월 25,400원', rentNote: 'LG전자 공식몰 구독 할인 적용가 · 계약 3~6년 중 선택 · 상위 AS235DWSA는 월 35,400원',
+    src: [['LG전자', 'https://www.lge.co.kr/product/care-solutions/air-purifiers/as195dwwa'], ['LG 구독', 'https://www.lge.co.kr/care-solutions/air-purifiers']] },
+  { type: 'standAircon', kind: '스탠드 에어컨', name: 'LG 휘센 AI 오브제컬렉션 타워I 싱글 (9시리즈, 2026)', model: 'FQ25GN9BE1 · 2in1은 FQ25GN9BE2', dims: null,
+    buy: null, buyNote: '싱글 구매가는 확인하지 못했습니다. 참고: 18평형 2in1 출고가 545만 ~ 597만 원(2026년 1월 출시 기사)',
+    rent: '월 123,900원', rentNote: 'LG전자 공식몰 구독 할인 적용가(싱글) · 2in1은 월 141,900원 · 타공이 필요하면 설치비가 추가될 수 있음',
+    src: [['LG전자', 'https://www.lge.co.kr/product/care-solutions/air-conditioners/fq25gn9be1'], ['출시 기사', 'https://v.daum.net/v/20260121095437531'], ['LG 구독', 'https://www.lge.co.kr/category/care-solutions/air-conditioners?subCateId=CT50129001']] },
+  { type: 'fridgeKimchi', kind: '김치냉장고', name: '삼성 비스포크 AI 김치플러스 키친핏 4도어 420L', model: 'RQ42DB94R3AP (코타화이트)', dims: null,
+    buy: null, buyNote: '이 모델 구매가는 확인하지 못했습니다. 참고: 3도어 313L RQ33DB74C1은 135만 ~ 162만 원(추천 사이트 표기, 시점 불명)',
+    rent: '월 53,700원', rentNote: '렌탈몰 주간특가 표기(2026-02-23) · 지금과 다를 수 있음 · 3도어 313L은 월 44,900원(60개월)부터',
+    src: [['마이렌탈', 'https://www.myrental.kr/product.php?no=20300'], ['노써치', 'https://nosearch.com/recommendation/pick/kitchen/kimchi_refrigerator/%EC%82%BC%EC%84%B1%20%EC%8A%A4%ED%83%A0%EB%93%9C'], ['렌탈 비교', 'https://bilrigo.com/model/compare.php?model_idx=29430']] },
 ];

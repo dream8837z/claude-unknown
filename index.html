@@ -61,9 +61,25 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 #selsize{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #selbar.bad #selsize{color:var(--danger);font-weight:600}
 #selacts{display:flex;gap:6px;flex-wrap:wrap}
-#selacts button{flex:1 1 0;min-width:60px;min-height:var(--tap);border-radius:var(--r-s);background:var(--chip);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13.5px;white-space:nowrap}
+#selacts button{flex:1 1 0;min-width:0;padding:0 2px;overflow:hidden;min-height:var(--tap);border-radius:var(--r-s);background:var(--chip);display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;white-space:nowrap}
 #selacts button:active{background:var(--line)}
 #selacts .del{color:var(--danger)}
+#selacts svg{flex:none;width:17px;height:17px}
+#selacts [hidden]{display:none}
+#shopAll{align-self:flex-start;min-height:40px;padding:0 14px;border-radius:999px;background:var(--chip);font-size:13.5px;margin:0 0 8px}
+#shopAll[hidden],.prod[hidden]{display:none}
+#share{position:fixed;inset:0;background:rgba(28,25,23,.38);z-index:8;display:grid;place-items:center;padding:calc(12px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal))}
+#share[hidden]{display:none}
+#shareBox{width:min(460px,100%);max-height:100%;overflow-y:auto;background:var(--surface);border-radius:var(--r-l);box-shadow:var(--shadow);display:grid;gap:10px;padding:0 16px 16px}
+#shareBox header{display:flex;align-items:center;justify-content:space-between;margin:8px -8px 0 2px}
+#shareBox h2{font-size:17px;margin:0}#shareBox h3{font-size:14px;margin:8px 0 0}
+#shareBox p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;word-break:keep-all}
+#shareBox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:8px;resize:none;word-break:break-all}
+#shareBox>button{min-height:var(--tap);border-radius:var(--r-s);background:var(--chip);font-size:14px;font-weight:600}
+#shareBox>button.pri{background:var(--accent);color:#fff}
+#shareMsg:empty{display:none}
+body.edit #joy{bottom:calc(var(--sheet-h,0px) + 14px + var(--sab));width:96px;height:96px}
+body.edit.sel #joy{display:none}
 #selvars,#selsizes{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:2px 30px 2px 2px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
 #selvars::-webkit-scrollbar,#selsizes::-webkit-scrollbar{display:none}
 .vg{display:flex;align-items:center;gap:6px;flex:none}
@@ -146,7 +162,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
   <div><h2>화질</h2><div class="seg" id="qual"><button data-q="0">가볍게</button><button data-q="1">보통</button><button data-q="2">선명하게</button></div></div>
   <button class="row-btn" id="bVR" hidden><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-3l-2-3h-3l-2 3h-3A2.5 2.5 0 0 1 3 15.5Z"/></svg>VR 기기로 들어가기</button>
   <button class="row-btn" id="bShop"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 9h-13ZM8 7a4 4 0 0 1 8 0M9 20h.01M15 20h.01"/></svg>실제 제품·가격 보기</button>
+  <button class="row-btn" id="bMag" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/></svg><span id="magLabel">자석 붙이기 켜짐</span></button>
   <button class="row-btn" id="bAuto"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 5h7M13 9h4M4 15h7M4 19h4"/></svg>가구 자동 배치(권장 자리로)</button>
+  <button class="row-btn" id="bShare"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>내 배치 공유·불러오기</button>
   <button class="row-btn warn" id="bReset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg><span>처음 배치로 되돌리기</span></button>
   <p id="help">둘러보기: 왼쪽 원으로 걷고 화면을 끌어 둘러봅니다. 바닥을 누르면 그곳으로 걸어갑니다. 문과 TV는 눌러서 여닫고 켭니다.<br>꾸미기: 가구를 누른 채 끌어 옮기고, 아래 목록에서 새 가구를 넣습니다.</p>
 </div>
@@ -162,6 +180,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
     <button id="aRot"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>90°</button>
     <button id="aRot15"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 8 8M20 6.5V12h-5.5"/></svg>15°</button>
     <button id="aDup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>복제</button>
+    <button id="aShop" hidden><svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h9l2-7H7.5M10 20h.01M17 20h.01"/></svg>제품</button>
     <button id="aDel" class="del"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>빼기</button>
   </div>
 </div>
@@ -170,7 +189,21 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
   <div id="shopBox">
     <header><h2 id="shopT">실제 제품과 가격</h2><button class="ib" id="shopX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <p id="shopNote"></p>
+    <button id="shopAll" hidden>전체 제품 보기</button>
     <div id="shopList"></div>
+  </div>
+</div>
+
+<div id="share" hidden role="dialog" aria-modal="true" aria-labelledby="shareT">
+  <div id="shareBox">
+    <header><h2 id="shareT">내 배치 공유</h2><button class="ib" id="shareX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <p>아래 코드를 복사해 보내면, 받은 사람이 이 화면에 붙여넣어 같은 배치를 볼 수 있습니다.</p>
+    <textarea id="shareCode" readonly rows="4" aria-label="내 배치 코드"></textarea>
+    <button id="shareCopy" class="pri">코드 복사</button>
+    <h3>받은 코드 불러오기</h3>
+    <textarea id="shareIn" rows="3" placeholder="받은 코드를 여기에 붙여넣으세요" aria-label="받은 배치 코드"></textarea>
+    <button id="shareLoad">이 배치로 바꾸기</button>
+    <p id="shareMsg" role="status"></p>
   </div>
 </div>
 

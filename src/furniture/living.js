@@ -79,12 +79,12 @@ const rugItem = (W, D) => ({
 });
 /** TV: 대각선 인치로 크기를 정한다(16:9) */
 const tvItem = inch => { const sw = inch * 0.0254 * 0.8716, sh = inch * 0.0254 * 0.4903, w = +(sw + 0.016).toFixed(2), bh = sh + 0.016, foot = Math.min(0.28, 0.2 + inch * 0.001); return {
-  nameKo: `${inch}인치 TV`, fam: 'tv', sizeKo: `${inch}″`, cat: '거실', size: { w, d: +(foot + 0.02).toFixed(2), h: +(bh + 0.05).toFixed(2) }, surface: true,
+  nameKo: `${inch}인치 TV`, fam: 'tv', sizeKo: `${inch}″`, cat: '거실', size: { w, d: +(foot + 0.02).toFixed(2), h: +(bh + 0.05).toFixed(2) }, surface: true, mount: true,
   build() {
     const g = new THREE.Group(), bk = M.plastic('#0d0d0f', { rough: 0.35 });
     g.add(rbox(bk, w, bh, 0.03, 0, 0.05 + bh / 2, 0, { r: 0.006 }));
     const s = mesh(new THREE.PlaneGeometry(sw, sh), M.screen(tvScreen(), 0.9), { cast: false }); s.position.set(0, 0.05 + bh / 2, 0.0156); s.userData.screen = true; g.add(s);
-    for (const sx of [-1, 1]) g.add(rbox(bk, 0.03, 0.05, foot, sx * w * 0.34, 0.028, 0, { r: 0.006 }));
+    for (const sx of [-1, 1]) { const ft = rbox(bk, 0.03, 0.05, foot, sx * w * 0.34, 0.028, 0, { r: 0.006 }); ft.userData.stand = true; g.add(ft); }
     g.userData.toggle = { labelKo: 'TV 켜기/끄기', target: s }; return g;
   },
 }; };
@@ -122,6 +122,29 @@ export const items = {
     },
   },
   plant: { nameKo: '화분(스투키)', cat: '소품', size: { w: 0.4, d: 0.4, h: 0.9 }, variants: { pot: [{ id: 'white', nameKo: '화이트', color: '#fff' }, { id: 'terra', nameKo: '테라코타', color: '#b7735a' }] }, build: v => { const g = plantPot(v, 0.95); g.scale.setScalar(0.78); const o = new THREE.Group(); o.add(g); g.position.set(0.011, 0, -0.03); return o; } },
+  tableLamp: {
+    nameKo: '탁상 램프', cat: '소품', size: { w: 0.24, d: 0.24, h: 0.42 }, surface: true, variants: { metal: [{ id: 'brass', nameKo: '브라스', color: 'brass' }, { id: 'black', nameKo: '블랙', color: 'black' }] },
+    build(v) {
+      const g = new THREE.Group(), mt = M.metal(pick(this.variants.metal, v.metal));
+      g.add(cyl(mt, 0.07, 0.075, 0.014, 0, 0.007, 0, { seg: 32 })); g.add(cyl(mt, 0.008, 0.008, 0.26, 0, 0.14, 0, { seg: 10 }));
+      const sh = mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.16, 32, 1, true), new THREE.MeshStandardMaterial({ color: '#f3ead8', emissive: '#ffd9a0', emissiveIntensity: 0.3, roughness: 0.9, side: THREE.DoubleSide })); sh.position.y = 0.34; g.add(sh);
+      g.add(sphere(M.emissive('#ffe2b0', 1.2), 0.028, 0, 0.33, 0));
+      g.userData.lamp = { y: 0.34, color: '#ffd7a1', intensity: 0.9, distance: 3.5 }; return g;
+    },
+  },
+  miniPlant: { nameKo: '미니 화분', cat: '소품', size: { w: 0.2, d: 0.2, h: 0.36 }, surface: true, variants: { pot: [{ id: 'white', nameKo: '화이트', color: '#fff' }, { id: 'terra', nameKo: '테라코타', color: '#b7735a' }] }, build: v => { const g = plantPot(v, 0.95); g.scale.setScalar(0.36); const o = new THREE.Group(); o.add(g); return o; } },
+  photoFrame: {
+    nameKo: '탁상 액자', cat: '소품', size: { w: 0.2, d: 0.1, h: 0.26 }, surface: true, variants: { wood: WOODS },
+    build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)), f = new THREE.Group(); f.add(rbox(wd, 0.2, 0.26, 0.016, 0, 0.13, 0, { r: 0.004 })); f.add(rbox(M.paint('#f4f1ea', { grain: 0 }), 0.165, 0.225, 0.004, 0, 0.13, 0.0075, { cast: false })); f.add(rbox(M.paint('#9fb0a2', { grain: 0 }), 0.11, 0.15, 0.004, 0, 0.13, 0.009, { cast: false })); f.rotation.x = -0.2; f.position.z = 0.02; g.add(f); g.add(rbox(wd, 0.02, 0.2, 0.01, 0, 0.1, -0.03, { r: 0.002 })); return g; },
+  },
+  wallFrame: {
+    nameKo: '벽 액자', cat: '소품', size: { w: 0.6, d: 0.04, h: 0.8 }, wall: 1.05, variants: { wood: WOODS },
+    build(v) { const g = new THREE.Group(), wd = M.wood(pick(WOODS, v.wood)); g.add(rbox(wd, 0.6, 0.8, 0.03, 0, 0.4, 0, { r: 0.004 })); g.add(rbox(M.paint('#f4f1ea', { grain: 0 }), 0.54, 0.74, 0.004, 0, 0.4, 0.0145, { cast: false })); g.add(rbox(M.paint('#b9a58c', { grain: 0 }), 0.34, 0.3, 0.004, 0, 0.5, 0.016, { cast: false })); g.add(cyl(M.paint('#7d8f84', { grain: 0 }), 0.1, 0.1, 0.004, 0.04, 0.3, 0.017, { axis: 'z', seg: 40, cast: false })); return g; },
+  },
+  wallClock: {
+    nameKo: '벽시계', cat: '소품', size: { w: 0.34, d: 0.05, h: 0.34 }, wall: 1.6, variants: { metal: [{ id: 'black', nameKo: '블랙', color: 'black' }, { id: 'brass', nameKo: '브라스', color: 'brass' }] },
+    build(v) { const g = new THREE.Group(), mt = M.metal(pick(this.variants.metal, v.metal)); g.add(cyl(mt, 0.17, 0.17, 0.04, 0, 0.17, 0, { axis: 'z', seg: 48 })); g.add(cyl(M.paint('#f6f3ec', { grain: 0 }), 0.155, 0.155, 0.004, 0, 0.17, 0.019, { axis: 'z', seg: 48, cast: false })); const bk = M.plastic('#161616'); const h1 = rbox(bk, 0.008, 0.085, 0.003, 0, 0.17 + 0.04, 0.023, { cast: false }), h2 = rbox(bk, 0.006, 0.12, 0.003, 0.05, 0.17 + 0.03, 0.024, { cast: false }); h2.rotation.z = -1.05; g.add(h1, h2); return g; },
+  },
   bookshelf: {
     nameKo: '책장', cat: '거실', size: { w: 0.8, d: 0.3, h: 1.8 }, variants: { wood: WOODS },
     build(v) {

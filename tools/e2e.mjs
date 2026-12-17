@@ -35,7 +35,8 @@ await page.click('#aDel'); ok('삭제', (await st()).length === 14);
 // 저장 후 새로 고침
 const saved = await st(); await open(); const re = await st(); ok('새로 고침 뒤 배치 유지', JSON.stringify(saved) === JSON.stringify(re), `${re.length}개`);
 // 둘러보기: 벽 충돌, 문 여닫기
-await page.click('[data-mode="walk"]'); await page.waitForTimeout(900);
+await page.evaluate(() => window.__app.setEdit(true, true)); await page.click('[data-mode="walk"]'); await page.waitForTimeout(900);
+ok('둘러보기에서도 꾸미기가 유지됨', await page.evaluate(() => window.__app.S.edit === true && window.__app.S.mode === 'walk' && !document.querySelector('#sheet').hidden)); await page.evaluate(() => window.__app.setEdit(false, true));
 const cw = await browser.newContext(); const pw = await cw.newPage(); await pw.goto('http://127.0.0.1:4174/'); await pw.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
 ok('거실에서 현관·복도·욕실까지 걸어서 도달', await pw.evaluate(() => { const a = window.__app, S = 10, seen = new Set(['43,30']), q = [[43, 30]];
   while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (nx < 0 || ny < 0 || nx >= 64 || ny >= 88 || seen.has(k) || a.blocked(nx * S + 5, ny * S + 5)) continue; seen.add(k); q.push([nx, ny]); } }
@@ -82,9 +83,27 @@ await R(() => { document.querySelector('#bMore').click(); document.querySelector
 ok('Ctrl+R은 가구를 돌리지 않음', await R(() => { const a = window.__app; a.setEdit(true, true); const s = a.S.items.find(i => i.type === 'sofa3'); a.setSel(s); const r = s.rot; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', ctrlKey: true })); return s.rot === r; }));
 await R(() => { window.__app.setEdit(false, true); document.querySelector('#bMore').click(); document.querySelector('#bShop').click(); });
 const shop = await R(() => ({ n: document.querySelectorAll('#shopList .prod').length, na: document.querySelectorAll('#shopList dd.na').length, links: [...document.querySelectorAll('#shopList a')].every(a => a.href.startsWith('https://') && a.target === '_blank'), inView: document.querySelector('#shopBox').getBoundingClientRect().bottom <= innerHeight }));
-ok('실제 제품 목록 8개·출처 링크·화면 안', shop.n === 8 && shop.links && shop.inView, JSON.stringify(shop));
+ok('실제 제품 목록 14개·출처 링크·화면 안', shop.n === 14 && shop.links && shop.inView, JSON.stringify(shop));
 ok('제품에서 "이 크기로 놓아 보기" → 5벌 의류관리기 배치', await R(() => { const a = window.__app; [...document.querySelectorAll('#shopList .prod')].find(p => p.textContent.includes('SC5GMR52S')).querySelector('button').click(); const it = a.S.items.find(i => i.type === 'styler5'); return !!it && a.isFree(it) && document.querySelector('#shop').hidden; }));
 ok('침대를 시몬스 LK 170×207.5로 교체', await R(() => { const a = window.__app; a.addFromCatalog('bedSLK'); const b = a.S.items.find(i => i.type === 'bedSLK'); return !!b && a.isFree(b) && !a.S.items.some(i => i.type === 'bedLK'); }));
+// 자석: 깨끗한 기본 배치에서 확인
+{ const cm = await browser.newContext({ viewport: { width: 1100, height: 800 } }); const pm = await cm.newPage(); await pm.goto('http://127.0.0.1:4174/'); await pm.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+  const m = await pm.evaluate(() => { const a = window.__app, C = a.CATALOG, o = {}; a.setEdit(true, true);
+    a.addFromCatalog('tableLamp'); const lamp = a.S.items.at(-1); o.lampOn = lamp.h > 0 && a.isFree(lamp);
+    const side = a.S.items.find(i => i.type === 'sideTable'); Object.assign(lamp, { x: side.x + 30, y: side.y + 5, h: 0 }); o.pull = a.magnetSurface(lamp) === 'top' && lamp.h === 52 && Math.abs(lamp.x - side.x) < 23;
+    Object.assign(lamp, { x: 470, y: 300, h: 52 }); o.drop = a.magnetSurface(lamp) === null && lamp.h === 0;
+    const tv = a.S.items.find(i => C[i.type].mount); Object.assign(tv, { x: 25, y: 305 }); o.tvWall = a.magnetSurface(tv) === 'wall' && tv.wm === 1 && tv.h >= 55 && tv.rot === 90 && tv.x < 6 && a.isFree(tv);
+    const con = a.S.items.find(i => i.type === 'tvConsole'); Object.assign(tv, { x: con.x - 15, y: con.y + 10 }); o.tvBack = a.magnetSurface(tv) === 'top' && tv.h === 45 && !tv.wm;
+    const sofa = a.S.items.find(i => i.type === 'sofa3'); const f0 = a.footprint(sofa); sofa.x += 8 - (f0[0] - 303); o.edge = a.magnetEdges(sofa) && Math.abs(a.footprint(sofa)[0] - 303) < 0.01;
+    a.addFromCatalog('wallClock'); const ck = a.S.items.at(-1); o.clock = a.nearWall(ck).d < 1;
+    return o; });
+  ok('탁상 램프를 넣으면 탁자 위에 올라감', m.lampOn); ok('탁자 근처로 끌면 윗면에 붙음', m.pull); ok('탁자에서 멀어지면 바닥으로 내려옴', m.drop);
+  ok('TV를 벽 가까이 끌면 벽걸이로 붙음', m.tvWall); ok('TV를 거실장 쪽으로 끌면 다시 얹힘', m.tvBack); ok('소파가 벽 12cm 안에서 벽면에 딱 붙음', m.edge); ok('벽시계가 벽에 붙음', m.clock, JSON.stringify(m));
+  await pm.click('#bMore'); await pm.click('#bMag'); ok('자석 끄기 단추', await pm.evaluate(() => window.__app.S.magnet === false && document.querySelector('#magLabel').textContent.includes('꺼짐')));
+  await cm.close(); }
+{ const sh = await R(() => { const a = window.__app, before = a.S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0].join()).join('|'), code = a.shareCode(), n = a.S.items.length; a.autoArrange(); const bad = a.applyShare('HOME1.abc') || a.applyShare('nonsense'); const ok = a.applyShare('  ' + code.slice(0, 40) + '\n' + code.slice(40) + ' '); return { ok, bad, same: a.S.items.map(i => [i.type, i.x, i.y, i.rot, i.h || 0].join()).join('|') === before, n, len: code.length }; });
+  ok('배치 코드로 내보내고 그대로 불러옴(잘못된 코드는 거부)', sh.ok && !sh.bad && sh.same, JSON.stringify(sh));
+  await page.evaluate(() => window.__app.setEdit(false, true)); await page.click('#bMore'); await page.click('#bShare'); ok('공유 창에 코드 표시', await R(() => !document.querySelector('#share').hidden && document.querySelector('#shareCode').value.startsWith('HOME1.'))); await page.click('#shareX'); }
 ok('화면 오류 없음(추가 기능)', errs.length === 0, errs.join(' | '));
 await browser.close(); server.httpServer?.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(results.every(Boolean) ? 0 : 1);
