@@ -93,6 +93,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 #shareBox>button{min-height:var(--tap);border-radius:var(--r-s);background:var(--chip);font-size:14px;font-weight:600}
 #shareBox>button.pri{background:var(--accent);color:#fff}
 #shareMsg:empty{display:none}
+#slots{display:grid;gap:6px}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg)}
+.slot b{font-size:14px;display:block}.slot small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot button{min-height:40px;padding:0 12px;border-radius:var(--r-s);background:var(--chip);font-size:13px;font-weight:600;white-space:nowrap}
+.slot button:disabled{opacity:.4}.slot button.arm{background:var(--danger);color:#fff}
 body.edit #joy{bottom:calc(var(--sheet-h,0px) + 14px + var(--sab));width:96px;height:96px}
 body.edit.sel #joy{display:none}
 #selvars,#selsizes{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:2px 30px 2px 2px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
@@ -177,10 +182,11 @@ body.edit.sel #joy{display:none}
   <div><h2>화질</h2><div class="seg" id="qual"><button data-q="0">가볍게</button><button data-q="1">보통</button><button data-q="2">선명하게</button></div></div>
   <button class="row-btn" id="bVR" hidden><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-3l-2-3h-3l-2 3h-3A2.5 2.5 0 0 1 3 15.5Z"/></svg>VR 기기로 들어가기</button>
   <button class="row-btn" id="bShop"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 9h-13ZM8 7a4 4 0 0 1 8 0M9 20h.01M15 20h.01"/></svg>실제 제품·가격 보기</button>
+  <button class="row-btn" id="bDims" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v2"/></svg><span id="dimsLabel">치수 표시 켜짐</span></button>
   <button class="row-btn" id="bMag" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/></svg><span id="magLabel">자석 붙이기 켜짐</span></button>
   <button class="row-btn" id="bAuto"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 5h7M13 9h4M4 15h7M4 19h4"/></svg>가구 자동 배치(권장 자리로)</button>
   <button class="row-btn" id="bBudget"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 11h16M8 15h3"/></svg>예산 가안 보기</button>
-  <button class="row-btn" id="bShare"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>내 배치 공유·불러오기</button>
+  <button class="row-btn" id="bShare"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>배치 저장·공유</button>
   <button class="row-btn warn" id="bReset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg><span>처음 배치로 되돌리기</span></button>
   <p id="help">둘러보기: 왼쪽 원으로 걷고 화면을 끌어 둘러봅니다. 바닥을 누르면 그곳으로 걸어갑니다. 문과 TV는 눌러서 여닫고 켭니다.<br>꾸미기: 가구를 누른 채 끌어 옮기고, 아래 목록에서 새 가구를 넣습니다.</p>
 </div>
@@ -221,7 +227,10 @@ body.edit.sel #joy{display:none}
 
 <div id="share" hidden role="dialog" aria-modal="true" aria-labelledby="shareT">
   <div id="shareBox">
-    <header><h2 id="shareT">내 배치 공유</h2><button class="ib" id="shareX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <header><h2 id="shareT">배치 저장·공유</h2><button class="ib" id="shareX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <h3>저장한 배치</h3>
+    <div id="slots"></div>
+    <h3>다른 사람에게 보내기</h3>
     <p>아래 코드를 복사해 보내면, 받은 사람이 이 화면에 붙여넣어 같은 배치를 볼 수 있습니다.</p>
     <textarea id="shareCode" readonly rows="4" aria-label="내 배치 코드"></textarea>
     <button id="shareCopy" class="pri">코드 복사</button>

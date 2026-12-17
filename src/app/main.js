@@ -20,7 +20,7 @@ const CUT = 1.36;                       // 입체·평면 보기에서 벽을 �
 const [BX0, BY0, BX1, BY1] = PLAN.bounds;
 const CENTER = new THREE.Vector3((BX0 + BX1) / 200, 0, -(BY0 + BY1) / 200);
 
-const S = { mode: 'doll', edit: false, night: false, quality: MOBILE ? 1 : 2, items: [], sel: null, cat: CATEGORIES[0], magnet: true };
+const S = { mode: 'doll', edit: false, night: false, quality: MOBILE ? 1 : 2, items: [], sel: null, cat: CATEGORIES[0], magnet: true, dims: true };
 let dirty = 3; const invalidate = (n = 2) => { dirty = Math.max(dirty, n); };
 
 // ── 렌더러 ──────────────────────────────────────────────
@@ -102,12 +102,12 @@ function scheduleBake() { clearTimeout(bakeT); bakeT = setTimeout(bakeEnv, 120);
 function bakeEnv() {
   if (renderer.xr.isPresenting) return; const n = S.night;
   const keep = { clip: renderer.clippingPlanes, ceil: shell.ceil.visible, caps: caps.visible, sel: selBox.visible, lab: labels.visible, bg: scene.background };
-  renderer.clippingPlanes = []; shell.ceil.visible = true; caps.visible = false; selBox.visible = false; labels.visible = false; scene.background = n ? SKY.night : SKY.day;
+  renderer.clippingPlanes = []; shell.ceil.visible = true; caps.visible = false; selBox.visible = false; dimsRoot.visible = false; labels.visible = false; scene.background = n ? SKY.night : SKY.day;
   scene.environment = baseEnv; scene.environmentIntensity = n ? 0.05 : 0.3; if (backdrop && !n) backdrop.material.color.setScalar(3.2);
   renderer.shadowMap.needsUpdate = true; cubeCam.update(renderer, scene);
   const rt = pmrem.fromCubemap(cubeRT.texture), env = rt.texture; localRT?.dispose(); localRT = rt;
   if (backdrop) backdrop.material.color.set(n ? '#1b2134' : '#ffffff');
-  renderer.clippingPlanes = keep.clip; shell.ceil.visible = keep.ceil; caps.visible = keep.caps; selBox.visible = keep.sel; labels.visible = keep.lab; scene.background = keep.bg;
+  renderer.clippingPlanes = keep.clip; shell.ceil.visible = keep.ceil; caps.visible = keep.caps; selBox.visible = keep.sel; dimsRoot.visible = true; labels.visible = keep.lab; scene.background = keep.bg;
   scene.environment = env; scene.environmentIntensity = n ? 0.7 : 0.55; renderer.shadowMap.needsUpdate = true; invalidate(3);
 }
 const QUAL = [{ pr: 1, sh: 1024, ao: 0 }, { pr: 1.5, sh: 2048, ao: 12 }, { pr: 2, sh: 4096, ao: 16 }];
@@ -220,7 +220,34 @@ const selLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([0, 
 const selFill = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#d97706', transparent: true, opacity: 0.16, depthTest: false })); selFill.rotation.x = -Math.PI / 2;
 const selArrow = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 3), new THREE.MeshBasicMaterial({ color: '#d97706', depthTest: false, transparent: true })); selArrow.rotation.x = Math.PI / 2;
 selLine.renderOrder = selFill.renderOrder = selArrow.renderOrder = 20; selBox.add(selFill, selLine, selArrow);
+// ── 치수 표시: 고른 가구의 네 면에서 가장 가까운 벽·가구까지 거리 ──
+const dimsRoot = new THREE.Group(); scene.add(dimsRoot); const dimTex = new Map();
+function dimSprite(text, warn) {
+  const key = text + (warn ? '!' : ''); let t = dimTex.get(key);
+  if (!t) { const c = document.createElement('canvas'); c.width = 200; c.height = 72; const x = c.getContext('2d'); x.fillStyle = warn ? '#b91c1c' : '#1c1917'; x.beginPath(); x.roundRect(2, 2, 196, 68, 34); x.fill(); x.fillStyle = '#fff'; x.font = '600 36px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 100, 38); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (dimTex.size > 400) { for (const v of dimTex.values()) v.dispose(); dimTex.clear(); } dimTex.set(key, t); }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false })); sp.renderOrder = 22; return sp;
+}
+/** 네 방향 여유 거리(cm). [방향, 거리, 선 시작, 선 끝] */
+function clearances(it) {
+  const def = CATALOG[it.type]; if (def.flat || def.wall || def.surface) return [];
+  const f = footprint(it), rects = [...shell.colliders, ...S.items.filter(o => o !== it && !o.h && !CATALOG[o.type].flat && !CATALOG[o.type].wall && !CATALOG[o.type].surface).map(o => footprint(o))], out = [];
+  const my = (f[1] + f[3]) / 2, mx = (f[0] + f[2]) / 2; let e = BX1, w = BX0, n = BY1, s2 = BY0;
+  for (const r of rects) { const oy = Math.min(f[3], r[3]) - Math.max(f[1], r[1]) > 1, ox = Math.min(f[2], r[2]) - Math.max(f[0], r[0]) > 1;
+    if (oy) { if (r[0] >= f[2] - 1) e = Math.min(e, r[0]); if (r[2] <= f[0] + 1) w = Math.max(w, r[2]); }
+    if (ox) { if (r[1] >= f[3] - 1) n = Math.min(n, r[1]); if (r[3] <= f[1] + 1) s2 = Math.max(s2, r[3]); } }
+  for (const [k, d, a, b] of [['e', e - f[2], [f[2], my], [e, my]], ['w', f[0] - w, [f[0], my], [w, my]], ['n', n - f[3], [mx, f[3]], [mx, n]], ['s', f[1] - s2, [mx, f[1]], [mx, s2]]]) out.push([k, Math.max(0, Math.round(d)), a, b]);
+  return out;
+}
+function updateDims() {
+  for (const c of [...dimsRoot.children]) { dimsRoot.remove(c); c.geometry?.dispose(); c.material.dispose(); }
+  const it = S.sel; if (!it || !S.edit || !S.dims) return;
+  const k = Math.tan(rad(S.mode === 'walk' ? walkFov() : FOV[S.mode]) / 2) / Math.tan(rad(19)), y = 0.05;
+  for (const [, d, a, b] of clearances(it)) { if (d < 3) continue; const warn = d < 60;
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0] / 100, y, -a[1] / 100), new THREE.Vector3(b[0] / 100, y, -b[1] / 100)]), new THREE.LineBasicMaterial({ color: warn ? '#dc2626' : '#1c1917', depthTest: false, transparent: true })); ln.renderOrder = 21; dimsRoot.add(ln);
+    const sp = dimSprite(`${d} cm`, warn); sp.scale.set(0.05 * k, 0.018 * k, 1); sp.position.set((a[0] + b[0]) / 200, y + 0.02, -(a[1] + b[1]) / 200); dimsRoot.add(sp); }
+}
 function updateSel() {
+  updateDims();
   const it = S.sel; selBox.visible = !!it; $('#selbar').hidden = !it || !S.edit; if (!it) { invalidate(); return; }
   const def = CATALOG[it.type], w = def.size.w / 2 + 0.03, d = def.size.d / 2 + 0.03, ok = isFree(it), col = ok ? '#d97706' : '#dc2626';
   selLine.geometry.setFromPoints([[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
@@ -245,7 +272,14 @@ function setSel(it) {
     box.hidden = !box.children.length;
     const pf = famOf(it.type); $('#aShop').hidden = !PRODUCTS.some(p => famOf(p.type) === pf);
   }
-  syncSheet(); updateSel();
+  syncSheet(); updateSel(); if (it && S.edit && S.mode !== 'walk') requestAnimationFrame(() => keepInView(it));
+}
+/** 고른 가구가 선택 창·목록에 가려지면 보이는 영역 가운데로 화면을 옮긴다 */
+function keepInView(it) {
+  if (S.sel !== it || gesture?.moved || S.mode === 'walk') return; const sb = $('#selbar').getBoundingClientRect(), sh = $('#sheet').getBoundingClientRect();
+  const side = SHORT.matches, top = 72, bottom = side ? innerHeight - 16 : Math.min(sb.height ? sb.top : innerHeight, sh.height ? sh.top : innerHeight) - 24, left = side ? sb.right + 16 : 16, right = side ? sh.left - 16 : innerWidth - 16;
+  camera.updateMatrixWorld(); const v = new THREE.Vector3(it.x / 100, (it.h || 0) / 100, -it.y / 100).project(camera), px = (v.x + 1) / 2 * innerWidth, py = (1 - v.y) / 2 * innerHeight;
+  if (px >= left && px <= right && py >= top && py <= bottom) return; pan((left + right) / 2 - px, (top + bottom) / 2 - py); trans = null; invalidate(3);
 }
 
 // ── 시점 ────────────────────────────────────────────────
@@ -459,6 +493,7 @@ function openShop(on, fam = null) {
 }
 $('#bShop').onclick = () => openShop(true); $('#aShop').onclick = () => S.sel && openShop(true, famOf(S.sel.type)); $('#shopAll').onclick = () => openShop(true); $('#shopX').onclick = () => openShop(false); $('#shop').addEventListener('pointerdown', e => { if (e.target.id === 'shop') openShop(false); });
 $('#bAuto').onclick = () => { autoArrange(); $('#menu').hidden = true; };
+$('#bDims').onclick = () => { S.dims = !S.dims; $('#bDims').setAttribute('aria-pressed', String(S.dims)); $('#dimsLabel').textContent = S.dims ? '치수 표시 켜짐' : '치수 표시 꺼짐'; updateSel(); hint(S.dims ? '가구를 고르면 벽·가구까지 거리가 보입니다(60cm 미만은 빨강)' : '치수 표시를 껐습니다'); };
 $('#bMag').onclick = () => { S.magnet = !S.magnet; $('#bMag').setAttribute('aria-pressed', String(S.magnet)); $('#magLabel').textContent = S.magnet ? '자석 붙이기 켜짐' : '자석 붙이기 꺼짐'; hint(S.magnet ? '벽·탁자·가구 옆면에 가까이 가면 붙습니다' : '자석을 껐습니다. 자유롭게 놓을 수 있습니다'); };
 $('#bUndo').onclick = () => histGo(-1); $('#bRedo').onclick = () => histGo(1);
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); } if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); histGo(1); } });
@@ -529,7 +564,19 @@ function parseShare(code) {
       out.push({ type: r[0], x: clamp(r[1], BX0, BX1), y: clamp(r[2], BY0, BY1), rot: ((r[3] % 360) + 360) % 360, h: clamp(r[4], 0, 200), v, wm: r[6] ? 1 : 0 }); } return out; } catch { return null; }
 }
 function applyShare(code) { const d = parseShare(code); if (!d) return false; setSel(null); for (const it of [...S.items]) removeItem(it); for (const x of d) addItem(x); save(); return true; }
-function openShare(on) { $('#share').hidden = !on; if (!on) return; $('#menu').hidden = true; $('#shareCode').value = shareCode(); $('#shareIn').value = ''; $('#shareMsg').textContent = ''; }
+const SLOTS_KEY = 'home3d.slots.v1';
+function readSlots() { let a = null; try { a = JSON.parse(localStorage.getItem(SLOTS_KEY) || 'null'); } catch { a = null; } const out = [null, null, null]; if (Array.isArray(a)) for (let i = 0; i < 3; i++) if (a[i] && typeof a[i].code === 'string' && parseShare(a[i].code)) out[i] = { code: a[i].code, t: Number(a[i].t) || 0 }; return out; }
+function writeSlot(i, v) { const a = readSlots(); a[i] = v; try { localStorage.setItem(SLOTS_KEY, JSON.stringify(a)); return true; } catch { return false; } }
+function renderSlots() {
+  const box = $('#slots'), a = readSlots(); box.replaceChildren();
+  a.forEach((sl, i) => { const row = el('div', 'slot'), tx = el('div'), n = sl ? parseShare(sl.code).length : 0, d = sl && sl.t ? new Date(sl.t) : null;
+    tx.append(el('b', '', `안 ${i + 1}`), el('small', '', sl ? `가구 ${n}개` + (d ? ` · ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '') : '비어 있음'));
+    const bs = el('button', '', sl ? '덮어쓰기' : '여기에 저장'), bl = el('button', '', '불러오기'); bl.disabled = !sl;
+    bs.onclick = () => { if (sl && !bs.classList.contains('arm')) { bs.classList.add('arm'); bs.textContent = '한 번 더'; return; } const ok = writeSlot(i, { code: shareCode(), t: Date.now() }); renderSlots(); $('#shareMsg').textContent = ok ? `지금 배치를 안 ${i + 1}에 저장했습니다.` : '이 환경에서는 저장소를 쓸 수 없어 저장하지 못했습니다. 아래 코드를 복사해 보관하세요.'; };
+    bl.onclick = () => { if (applyShare(sl.code)) { openShare(false); hint(`안 ${i + 1}을 불러왔습니다. 되돌리려면 실행취소를 누르세요`); } };
+    row.append(tx, bs, bl); box.append(row); });
+}
+function openShare(on) { $('#share').hidden = !on; if (!on) return; $('#menu').hidden = true; renderSlots(); $('#shareCode').value = shareCode(); $('#shareIn').value = ''; $('#shareMsg').textContent = ''; }
 $('#bShare').onclick = () => openShare(true); $('#shareX').onclick = () => openShare(false); $('#share').addEventListener('pointerdown', e => { if (e.target.id === 'share') openShare(false); });
 $('#shareCopy').onclick = async () => { const t = $('#shareCode'); t.focus(); t.select(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { ok = false; } } $('#shareMsg').textContent = ok ? '복사했습니다. 메신저에 붙여넣어 보내세요.' : '자동 복사가 막혀 있습니다. 코드가 선택돼 있으니 길게 눌러 복사하세요.'; };
 $('#shareLoad').onclick = () => { if (applyShare($('#shareIn').value)) { openShare(false); hint('받은 배치로 바꿨습니다. 되돌리려면 실행취소를 누르세요'); } else $('#shareMsg').textContent = '코드를 읽지 못했습니다. HOME1. 으로 시작하는 코드 전체를 붙여넣어 주세요.'; };
@@ -575,4 +622,4 @@ loadLayout(); histPush(snapshot()); unstick(); applyQuality(); setMode('doll', t
 renderer.setAnimationLoop(tick);
 requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('out'); hint(HINT.doll); window.__ready = true; }));
 // 검증용 훅(화면 캡처 도구가 쓴다)
-window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };
+window.__app = { walls: PLAN.walls, HIST, histGo, autoArrange, addFromCatalog, swapType, renderer, scene, gtao, sun, hemi, winLights, bakeEnv, get backdrop() { return backdrop; }, S, orbit, walk, setMode, setEdit, setSel, applyLighting, invalidate, isFree, footprint, blocked, walkTo, clearances, dimsRoot, readSlots, budget, shareCode, applyShare, magnetSurface, magnetEdges, nearWall, CATALOG, findPath, renderNow() { dirty = 2; tick(performance.now()); tick(performance.now() + 16); } };

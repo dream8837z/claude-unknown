@@ -112,6 +112,20 @@ ok('침대를 시몬스 LK 170×207.5로 교체', await R(() => { const a = wind
   const bv = await pb.evaluate(() => { const r = document.querySelector('#budgetBox').getBoundingClientRect(); return { rows: document.querySelectorAll('#budgetList .brow').length, sum: document.querySelector('#budgetSum b').textContent, inView: r.bottom <= innerHeight && r.right <= innerWidth, sw: document.documentElement.scrollWidth }; });
   ok('예산 창: 품목 줄·합계·화면 안', bv.rows >= 10 && bv.sum.includes('만') && bv.inView && bv.sw <= 390, JSON.stringify(bv));
   await pb.screenshot({ path: '/tmp/claude-0/s/881853721817/scratchpad/cor/budget.jpg', quality: 85 }); await cb.close(); }
+{ const cd = await browser.newContext({ viewport: { width: 390, height: 844 } }); const pd = await cd.newPage(); const de = []; pd.on('pageerror', e => de.push(e.message)); await pd.goto('http://127.0.0.1:4174/'); await pd.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+  const dm = await pd.evaluate(() => { const a = window.__app; a.setEdit(true, true); const bed = a.S.items.find(i => i.type === 'bedLK'); a.setSel(bed); const f = a.footprint(bed), c = Object.fromEntries(a.clearances(bed).map(r => [r[0], r[1]])); const shown = a.dimsRoot.children.length; a.setSel(a.S.items.find(i => i.type === 'rug')); const rug = a.dimsRoot.children.length; a.setSel(null); return { c, f, shown, rug, none: a.dimsRoot.children.length }; });
+  ok('치수: 침대 네 면 거리 계산(북쪽 벽면 391까지)', Math.abs(dm.c.n - (391 - dm.f[3])) <= 1 && dm.c.s === Math.round(dm.f[1]) && dm.c.e >= 0 && dm.c.w >= 0 && dm.shown >= 2 && dm.rug === 0 && dm.none === 0, JSON.stringify(dm));
+  await pd.evaluate(() => { const a = window.__app; a.setSel(a.S.items.find(i => i.type === 'sofa3')); a.setMode('plan', true); }); await pd.waitForTimeout(600); await pd.evaluate(() => window.__app.renderNow()); await pd.screenshot({ path: '/tmp/claude-0/s/881853721817/scratchpad/cor/dims.jpg', quality: 85 });
+  await pd.evaluate(() => { window.__app.setSel(null); window.__app.setEdit(false, true); }); await pd.click('#bMore'); await pd.click('#bShare');
+  await pd.click('#slots .slot:nth-child(2) button:nth-of-type(1)'); const s1 = await pd.evaluate(() => ({ saved: !!window.__app.readSlots()[1], empty0: !window.__app.readSlots()[0], txt: document.querySelector('#slots .slot:nth-child(2) small').textContent }));
+  ok('배치 저장: 안 2에 저장되고 개수 표시', s1.saved && s1.empty0 && s1.txt.includes('가구 13개'), JSON.stringify(s1));
+  await pd.screenshot({ path: '/tmp/claude-0/s/881853721817/scratchpad/cor/slots.jpg', quality: 85 });
+  await pd.click('#shareX'); await pd.evaluate(() => { const a = window.__app; a.setEdit(true, true); a.addFromCatalog('armchair'); a.addFromCatalog('bookshelf'); a.setEdit(false, true); });
+  await pd.reload(); await pd.waitForFunction(() => window.__ready === true, null, { timeout: 120000 }); const n15 = await pd.evaluate(() => window.__app.S.items.length);
+  await pd.click('#bMore'); await pd.click('#bShare'); await pd.click('#slots .slot:nth-child(2) button:nth-of-type(2)');
+  ok('새로 고침 뒤에도 안 2를 불러와 13개로 복원', n15 === 15 && await pd.evaluate(() => window.__app.S.items.length === 13 && document.querySelector('#share').hidden));
+  await pd.click('#bMore'); await pd.click('#bShare'); await pd.click('#slots .slot:nth-child(2) button:nth-of-type(1)'); const armed = await pd.evaluate(() => document.querySelector('#slots .slot:nth-child(2) button').classList.contains('arm'));
+  ok('덮어쓰기는 한 번 더 눌러야 실행', armed); ok('치수·저장 화면 오류 없음', de.length === 0, de.join(' | ')); await cd.close(); }
 ok('화면 오류 없음(추가 기능)', errs.length === 0, errs.join(' | '));
 await browser.close(); server.httpServer?.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(results.every(Boolean) ? 0 : 1);
